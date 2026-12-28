@@ -1,3 +1,10 @@
+/** Erro previsto pelo app, com mensagem em MENSAGENS. */
+export class ErroApp extends Error {
+  constructor(readonly code: `app/${string}`) {
+    super(code);
+  }
+}
+
 const MENSAGENS: Record<string, string> = {
   'auth/invalid-credential': 'E-mail ou senha incorretos.',
   'auth/wrong-password': 'E-mail ou senha incorretos.',
@@ -10,6 +17,12 @@ const MENSAGENS: Record<string, string> = {
   'auth/popup-blocked': 'O navegador bloqueou a janela do Google. Libere pop-ups e tente de novo.',
   'auth/user-disabled': 'Esta conta foi desativada.',
   'permission-denied': 'Você não tem permissão para fazer isto.',
+  'storage/unauthorized': 'Você não tem permissão para fazer isto.',
+  'storage/retry-limit-exceeded': 'Sem conexão. Verifique a internet e tente de novo.',
+  'app/sem-conexao': 'É preciso conexão para isto. Tente de novo quando houver sinal.',
+  'app/email-nao-verificado':
+    'Confirme seu e-mail antes de registrar. O link foi enviado no cadastro; você pode reenviá-lo no Perfil.',
+  'app/foto-invalida': 'Não foi possível ler esta imagem. Tente outra, em JPG ou PNG.',
   unavailable: 'Sem conexão. Verifique a internet e tente de novo.',
 };
 

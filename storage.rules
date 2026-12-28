@@ -1,8 +1,41 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    match /{caminho=**} {
-      allow read, write: if false;
+    // Fotos seguem a visibilidade e a edição da demanda a que pertencem.
+    match /demandas/{id}/{arquivo} {
+      function demanda() {
+        return firestore.get(/databases/(default)/documents/demandas/$(id)).data;
+      }
+      function eu() {
+        return firestore.get(/databases/(default)/documents/usuarios/$(request.auth.uid)).data;
+      }
+      function perfil() {
+        return eu().ativo ? eu().perfil : '';
+      }
+      // Mantenha igual a visivel() em firestore.rules.
+      function visivel(d) {
+        return perfil() != '' && (
+          d.autorId == request.auth.uid
+          || d.status in ['preparacao', 'enviada', 'recebida', 'execucao', 'entregue']
+          || d.vereadorId == request.auth.uid && d.status != 'rascunho'
+          || d.status == 'arquivada' && perfil() in ['vereador', 'admin']
+          || d.status == 'cancelada' && perfil() in ['executivo', 'admin']);
+      }
+      function editavel(d) {
+        return perfil() != '' && (
+          d.status == 'rascunho' && d.autorId == request.auth.uid
+          || d.status == 'preparacao' && (d.autorId == request.auth.uid
+            || d.vereadorId == request.auth.uid || perfil() == 'admin'));
+      }
+
+      allow get: if request.auth != null && visivel(demanda());
+      allow create: if request.auth != null
+        && resource == null // não sobrescreve
+        && arquivo.matches('[A-Za-z0-9-]+[.]jpg')
+        && request.resource.contentType == 'image/jpeg'
+        && request.resource.size < 2 * 1024 * 1024
+        && editavel(demanda());
+      allow delete: if request.auth != null && editavel(demanda());
     }
   }
 }

@@ -1,10 +1,12 @@
-// Cria uma conta de cada perfil, somente nos emuladores. Pode ser repetido.
+// Cria uma conta de cada perfil e as listas iniciais, somente nos emuladores. Pode ser repetido.
 import { FieldValue } from 'firebase-admin/firestore';
 import { conectar, definirPerfil } from './admin-sdk.mjs';
+import { criarListas } from './listas-iniciais.mjs';
 
 const SENHA = 'teste1234';
 try {
   const { auth, db } = conectar(false);
+  await criarListas(db);
   for (const perfil of ['cidadao', 'vereador', 'executivo', 'admin']) {
     const email = `${perfil}@teste.com`;
     const conta = await auth

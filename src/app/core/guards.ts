@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { CanActivateFn, Router, UrlTree } from '@angular/router';
+import { CanActivateFn, RedirectCommand, Router, UrlTree } from '@angular/router';
 import { filter, map, take } from 'rxjs';
 import { EstadoSessao, Sessao } from './sessao';
 import { Perfil } from './usuario';
@@ -38,3 +38,9 @@ export function exigeConta(...perfis: Perfil[]): CanActivateFn {
 export function exigeEstado(tipo: EstadoSessao['tipo']): CanActivateFn {
   return () => quandoPronta((e, router) => e.tipo === tipo || router.createUrlTree(['/']));
 }
+
+/** "Nova demanda" é o editor aberto em um id ainda sem documento. */
+export const abrirRascunhoNovo: CanActivateFn = () =>
+  new RedirectCommand(inject(Router).createUrlTree(['/demandas', crypto.randomUUID(), 'editar']), {
+    state: { nova: true },
+  });

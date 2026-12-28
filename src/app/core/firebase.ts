@@ -34,6 +34,9 @@ export function provideFirebase(): EnvironmentProviders {
     }),
     provideStorage(() => {
       const storage = getStorage();
+      // O padrão é insistir por 10 minutos, tempo demais para quem está sem sinal.
+      storage.maxUploadRetryTime = 30_000;
+      storage.maxOperationRetryTime = 30_000;
       if (environment.usarEmuladores) {
         connectStorageEmulator(storage, '127.0.0.1', 9199);
       }

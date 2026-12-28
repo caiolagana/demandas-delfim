@@ -17,6 +17,7 @@ import {
   setDoc,
   terminate,
   updateDoc,
+  waitForPendingWrites,
 } from 'firebase/firestore';
 
 export interface DadosPessoais {
@@ -79,11 +80,34 @@ export class Conta {
     await sendEmailVerification(this.contaAtual());
   }
 
+  /** O e-mail precisa estar verificado para registrar demandas. Consulta o servidor se preciso. */
+  async emailVerificado(): Promise<boolean> {
+    const conta = this.contaAtual();
+    if (!conta.emailVerified) {
+      await conta.reload();
+      // O token antigo ainda diz "não verificado", e é ele que as regras do banco leem.
+      if (conta.emailVerified) await conta.getIdToken(true);
+    }
+    return conta.emailVerified;
+  }
+
   /**
    * Sai e apaga o cache local, para o próximo usuário do aparelho não encontrar dados.
-   * Etapa 2: antes disto, tratar rascunhos ainda não sincronizados (waitForPendingWrites).
+   * Se houver rascunho ainda não sincronizado, pergunta antes de descartar.
    */
   async sair(): Promise<void> {
+    const enviado = await Promise.race([
+      waitForPendingWrites(this.firestore).then(() => true),
+      new Promise<boolean>((r) => setTimeout(() => r(false), 3000)),
+    ]);
+    if (
+      !enviado &&
+      !this.document.defaultView?.confirm(
+        'Há alterações que ainda não foram enviadas, por falta de conexão. Sair mesmo assim e perdê-las?',
+      )
+    ) {
+      return;
+    }
     await signOut(this.auth);
     try {
       await terminate(this.firestore);

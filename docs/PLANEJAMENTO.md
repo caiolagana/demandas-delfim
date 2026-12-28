@@ -27,7 +27,7 @@ Planejamento do PWA. Itens marcados com **[proposta]** não estavam no pedido or
                                                             Cancelada
 ```
 
-**Rascunho** é onde a demanda fica enquanto faltam campos obrigatórios. O app salva sozinho durante o preenchimento. Com tudo preenchido, o botão "Registrar" é liberado e o autor a move para "Em preparação". A passagem é por botão, não automática, para a demanda não se tornar pública no meio da digitação **[proposta]**.
+**Rascunho** é onde a demanda fica enquanto faltam campos obrigatórios. O mínimo para criar um rascunho é **descrição e bairro**: com os dois, o botão "Salvar rascunho" é liberado e o app também passa a salvar sozinho. Antes disso, nada é gravado, e o app avisa se a pessoa sair da tela. Com tudo preenchido, o botão "Registrar" é liberado e o autor a move para "Em preparação". A passagem é por botão, não automática, para a demanda não se tornar pública no meio da digitação **[proposta]**.
 
 Campos obrigatórios para registrar: **tipo, descrição, bairro, localização e vereador associado**. As fotos são o único campo opcional. Enquanto faltar algum obrigatório, o botão fica bloqueado e o banco também recusa a passagem.
 
@@ -47,8 +47,9 @@ Campos obrigatórios para registrar: **tipo, descrição, bairro, localização 
 Entregue, Cancelada e Arquivada são finais. Qualquer outra transição é recusada **pelo banco**, não só escondida na tela.
 
 **Edição**
-- Rascunho: só o autor edita, e pode excluir. É o único status que permite exclusão.
+- Rascunho: só o autor edita.
 - Em preparação: o autor edita. O vereador associado, como coautor, também edita a demanda do cidadão. Os campos obrigatórios não podem ser esvaziados, e a demanda não volta a rascunho.
+- **Exclusão:** só o autor, em "Rascunho" ou "Em preparação". O vereador associado e o admin não excluem demanda de outra pessoa; para descartá-la, arquivam. A numeração do protocolo pode, por isso, ter lacunas.
 - De "Enviada" em diante, e em "Arquivada": descrição, bairro, localização e fotos ficam congelados. O executivo pode mudar apenas o **tipo**, em Enviada ou Recebida. A partir de "Em execução", o tipo também congela.
 
 **Tipo da demanda**
@@ -153,7 +154,7 @@ usuarios/{uid}/dispositivos/{id}   # tokens de notificação
 contadores/{ano}                   # sequência do protocolo
 ```
 
-- Em rascunho, os campos podem estar vazios. As regras exigem o preenchimento na passagem para "Em preparação".
+- Em rascunho, só descrição e bairro são exigidos. As regras exigem o preenchimento na passagem para "Em preparação".
 - Tipos e bairros são **desativados, nunca apagados**: demandas antigas continuam apontando para eles.
 - As regras do Firestore recusam a consulta inteira se ela puder trazer algo proibido. Por isso o board combina as demandas dos status visíveis ao perfil, as do próprio autor (`autorId`, qualquer status) e, para vereadores, as associadas a ele (`vereadorId`, exceto rascunhos). Histórico e fotos seguem a visibilidade da demanda.
 - `fotos` guarda o caminho no Storage, não uma URL com token, que daria acesso também a quem não tem conta.
@@ -250,7 +251,7 @@ O pedido cita o SVG como referência de **cores**; o desenho da onça não entra
 |---|---|---|
 | 0 (concluída) | Base: Angular, PWA, tema, layout, emuladores, Makefile | app instalável abre com o tema |
 | 1 (concluída) | Login, cadastro, recuperação, perfis, guards, primeiro admin | cada perfil vê só o seu menu e o admin vê todos |
-| 2 | Rascunho com salvamento automático; criar, editar e detalhar demanda, com fotos e mapa; tipos e bairros iniciais | cidadão e vereador registram pelo celular, com localização e, se quiserem, fotos |
+| 2 (concluída) | Rascunho com salvamento automático; criar, editar e detalhar demanda, com fotos e mapa; tipos e bairros iniciais | cidadão e vereador registram pelo celular, com localização e, se quiserem, fotos |
 | 3 | Fluxo, reclassificação de tipo pelo executivo, regras de transição com testes, board, protocolo, histórico | uma demanda vai de "Rascunho" a "Entregue", e outras a "Cancelada" e "Arquivada" com motivo |
 | 4 | Telas de admin: usuários, tipos, bairros | prefeitura opera sem o desenvolvedor |
 | 5 | Dashboard | indicadores conferem com os dados de teste |
@@ -272,8 +273,9 @@ As regras de acesso de cada coleção entram junto com ela, não no fim. Sugiro 
 | Fotos | Só no detalhe, nunca no board |
 | Tipo "Outro" | Sempre disponível para cidadão e vereador |
 | Mudança de tipo | Pelo executivo, só em Enviada ou Recebida; só o admin cria tipos |
-| Rascunho | Demanda incompleta, visível só ao autor |
+| Rascunho | Demanda incompleta, visível só ao autor; exige ao menos descrição e bairro |
 | Edição pelo cidadão | Só a sua, em "Rascunho" e "Em preparação" |
+| Exclusão | Só pelo autor, em "Rascunho" e "Em preparação" |
 | Nome do autor | Visível a todos, com o rótulo do perfil |
 | Localização | GPS obrigatório em toda demanda |
 | Trote ou duplicada | Coluna "Arquivada", distinta de "Cancelada" |

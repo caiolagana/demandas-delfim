@@ -1,0 +1,61 @@
+:host {
+  display: block;
+  max-width: 720px;
+}
+
+.topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.secundario {
+  margin: 4px 0 0;
+  color: var(--cor-texto-secundario);
+}
+
+.descricao {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 0 0 24px;
+}
+
+dt {
+  color: var(--cor-texto-secundario);
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  margin: 32px 0 8px;
+  font-size: 1.125rem;
+}
+
+.fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+  gap: 8px;
+}
+
+ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acoes {
+  display: flex;
+  gap: 8px;
+}

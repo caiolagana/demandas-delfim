@@ -1,0 +1,49 @@
+:host {
+  display: block;
+  max-width: 640px;
+}
+
+form {
+  gap: 24px;
+  margin-top: 24px;
+}
+
+fieldset {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+fieldset > .botao {
+  justify-self: start;
+}
+
+.secundario {
+  margin: 0;
+  color: var(--cor-texto-secundario);
+  font-size: 0.875rem;
+}
+
+.acao {
+  display: grid;
+  gap: 4px;
+}
+
+.fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 16px 8px;
+
+  .botao {
+    width: 100%;
+    margin-top: 4px;
+  }
+}

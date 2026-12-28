@@ -1,0 +1,197 @@
+<h1>{{ !rascunho() ? 'Editar demanda' : inicial() ? 'Rascunho' : 'Nova demanda' }}</h1>
+@if (rascunho()) {
+  <p class="secundario">
+    Só você vê o rascunho. Depois de registrada, a demanda, seu nome, o local e as fotos ficam
+    visíveis a quem tem conta no app. Não inclua rostos, placas ou dados pessoais.
+  </p>
+}
+
+<form [formGroup]="form" (ngSubmit)="rascunho() ? confirmarRegistro.abrir() : salvar()">
+  <label class="campo">
+    Tipo
+    <select formControlName="tipoId">
+      <option value="">Escolha</option>
+      @for (t of tipos(); track t.id) {
+        <option [value]="t.id">{{ t.nome }}</option>
+      }
+    </select>
+  </label>
+
+  <label class="campo">
+    Descrição
+    <textarea formControlName="descricao" [maxlength]="maxDescricao"></textarea>
+  </label>
+
+  <label class="campo">
+    Bairro
+    <select formControlName="bairroId">
+      <option value="">Escolha</option>
+      @for (b of bairros(); track b.id) {
+        <option [value]="b.id">{{ b.nome }}</option>
+      }
+    </select>
+  </label>
+
+  @if (!vereadorFixo()) {
+    <label class="campo">
+      Vereador
+      <select formControlName="vereadorId">
+        <option value="">Escolha</option>
+        @for (v of vereadores(); track v.id) {
+          <option [value]="v.id">{{ v.nome }}</option>
+        }
+      </select>
+    </label>
+  }
+
+  <fieldset>
+    <legend>Localização</legend>
+    <p class="secundario">
+      Use o GPS se estiver no local, ou toque no mapa para marcar. Arraste o pino para ajustar.
+    </p>
+    <button
+      class="botao botao-secundario"
+      type="button"
+      [disabled]="buscaLocal()"
+      (click)="usarMinhaLocalizacao()"
+    >
+      {{ buscaLocal() ? 'Localizando…' : 'Usar minha localização' }}
+    </button>
+    @if (erroLocal(); as erro) {
+      <p class="erro" role="alert">{{ erro }}</p>
+    }
+    <app-mapa [ponto]="localizacao()" [editavel]="true" (pontoMudou)="definirPonto($event)" />
+    @if (longe()) {
+      <p class="erro" role="status">
+        Este ponto parece fora do município. Confira antes de continuar.
+      </p>
+    }
+  </fieldset>
+
+  <fieldset>
+    <legend>Fotos (opcional)</legend>
+    <p class="secundario">Até {{ maxFotos }}. São salvas assim que adicionadas.</p>
+    @if (fotos().length) {
+      <div class="fotos">
+        @for (f of fotos(); track f.caminho) {
+          <div>
+            <app-foto [caminho]="f.caminho" [descricao]="'Foto ' + ($index + 1)" />
+            <button
+              class="botao botao-secundario"
+              type="button"
+              [disabled]="envioFotos.ocupada()"
+              [attr.aria-label]="'Remover foto ' + ($index + 1)"
+              (click)="removerFoto(f)"
+            >
+              Remover
+            </button>
+          </div>
+        }
+      </div>
+    }
+    @if (!existe() && faltaMinimo().length) {
+      <p class="secundario">
+        Para adicionar fotos, preencha antes: {{ faltaMinimo().join(' e ') }}.
+      </p>
+    } @else if (fotos().length < maxFotos) {
+      <!-- Sem "capture": o celular oferece câmera ou galeria. -->
+      <input
+        #entrada
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        (change)="adicionarFotos(entrada)"
+      />
+      <button
+        class="botao botao-secundario"
+        type="button"
+        [disabled]="envioFotos.ocupada()"
+        (click)="entrada.click()"
+      >
+        {{ envioFotos.ocupada() ? 'Enviando…' : 'Adicionar fotos' }}
+      </button>
+    }
+    @if (envioFotos.erro(); as erro) {
+      <p class="erro" role="alert">{{ erro }}</p>
+    }
+  </fieldset>
+
+  @if (acao.erro(); as erro) {
+    <p class="erro" role="alert">{{ erro }}</p>
+  }
+  <div class="acao">
+    <button
+      class="botao"
+      type="submit"
+      [disabled]="faltando().length > 0 || acao.ocupada() || envioFotos.ocupada()"
+    >
+      {{ rascunho() ? 'Registrar' : 'Salvar alterações' }}
+    </button>
+    @if (faltando().length) {
+      <p class="secundario">
+        Para {{ rascunho() ? 'registrar' : 'salvar' }}, falta: {{ faltando().join(', ') }}.
+      </p>
+    }
+  </div>
+
+  @if (rascunho()) {
+    <div class="acao">
+      <button
+        class="botao botao-secundario"
+        type="button"
+        [disabled]="faltaMinimo().length > 0 || acao.ocupada() || envioFotos.ocupada()"
+        (click)="salvarRascunho()"
+      >
+        Salvar rascunho
+      </button>
+      <p class="secundario" role="status">
+        @if (faltaMinimo().length) {
+          Para salvar o rascunho, falta: {{ faltaMinimo().join(' e ') }}.
+        } @else {
+          @switch (situacao()) {
+            @case ('salvando') {
+              Salvando…
+            }
+            @case ('salvo') {
+              Rascunho salvo automaticamente.
+            }
+            @case ('na-fila') {
+              Salvo neste aparelho. Será enviado quando houver conexão.
+            }
+            @case ('erro') {
+              Não foi possível salvar o rascunho.
+            }
+          }
+        }
+      </p>
+    </div>
+    @if (existe()) {
+      <button
+        class="botao botao-secundario"
+        type="button"
+        [disabled]="acao.ocupada() || envioFotos.ocupada()"
+        (click)="confirmarExclusao.abrir()"
+      >
+        Excluir rascunho
+      </button>
+    }
+  }
+</form>
+
+<app-confirmar
+  #confirmarRegistro
+  titulo="Registrar demanda?"
+  acao="Registrar"
+  (confirmado)="registrar()"
+>
+  <p>Ela ficará visível a todos os usuários. Você poderá editá-la ou excluí-la até o envio.</p>
+</app-confirmar>
+<app-confirmar
+  #confirmarExclusao
+  titulo="Excluir rascunho?"
+  acao="Excluir"
+  (confirmado)="excluir()"
+>
+  <p>O texto e as fotos serão apagados. Não é possível desfazer.</p>
+</app-confirmar>

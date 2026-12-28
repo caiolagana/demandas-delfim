@@ -5,6 +5,8 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { provideServiceWorker } from '@angular/service-worker';
 import { routes } from './app.routes';
 import { Conta } from './core/conta';
+import { Demandas } from './core/demandas';
+import { Listas } from './core/listas';
 import { EstadoSessao, Sessao } from './core/sessao';
 import { Perfil } from './core/usuario';
 
@@ -21,6 +23,8 @@ describe('acesso às rotas', () => {
         provideRouter(routes, withComponentInputBinding()),
         provideServiceWorker('', { enabled: false }),
         { provide: Conta, useValue: {} },
+        { provide: Demandas, useValue: { ler: async () => null } },
+        { provide: Listas, useValue: { tipos: () => [], bairros: () => [], vereadores: () => [] } },
         {
           provide: Sessao,
           useValue: {
@@ -100,4 +104,12 @@ describe('acesso às rotas', () => {
       expect((await abrir(rota)).url).toBe('/board');
     });
   }
+
+  it('abre "Nova" no editor de um id novo', async () => {
+    estado.set({ ...ativo('cidadao'), conta: { uid: 'ana' } } as EstadoSessao);
+    const { el, url } = await abrir('/demandas/nova');
+    expect(url).toMatch(/^\/demandas\/[\w-]{36}\/editar$/);
+    expect(el.querySelector('h1')?.textContent).toBe('Nova demanda');
+    expect(el.querySelector<HTMLButtonElement>('button[type=submit]')?.disabled).toBe(true);
+  });
 });

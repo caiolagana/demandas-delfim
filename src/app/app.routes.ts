@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { exigeConta, exigeEstado } from './core/guards';
+import { abrirRascunhoNovo, exigeConta, exigeEstado } from './core/guards';
 import { Layout } from './layout/layout';
 
 const emConstrucao = () => import('./shared/em-construcao').then((m) => m.EmConstrucao);
@@ -22,15 +22,24 @@ export const routes: Routes = [
         path: 'minhas-demandas',
         title: 'Minhas demandas',
         canActivate: [exigeConta('cidadao', 'vereador', 'admin')],
-        loadComponent: emConstrucao,
-        data: { titulo: 'Minhas demandas', etapa: 2 },
+        loadComponent: () => import('./features/demandas/minhas').then((m) => m.MinhasDemandas),
       },
       {
         path: 'demandas/nova',
-        title: 'Nova demanda',
+        canActivate: [exigeConta('cidadao', 'vereador', 'admin'), abrirRascunhoNovo],
+        children: [],
+      },
+      {
+        path: 'demandas/:id/editar',
+        title: 'Editar demanda',
+        canDeactivate: [(tela: { podeSair(): boolean }) => tela.podeSair()],
         canActivate: [exigeConta('cidadao', 'vereador', 'admin')],
-        loadComponent: emConstrucao,
-        data: { titulo: 'Nova demanda', etapa: 2 },
+        loadComponent: () => import('./features/demandas/editar').then((m) => m.EditarDemanda),
+      },
+      {
+        path: 'demandas/:id',
+        title: 'Demanda',
+        loadComponent: () => import('./features/demandas/detalhe').then((m) => m.DetalheDemanda),
       },
       {
         path: 'dashboard',

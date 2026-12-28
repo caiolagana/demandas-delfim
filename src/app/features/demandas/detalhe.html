@@ -1,0 +1,84 @@
+@if (demanda(); as d) {
+  <div class="topo">
+    <h1>{{ tipo() || 'Demanda' }}</h1>
+    <app-status [status]="d.status" />
+  </div>
+  @if (d.protocolo) {
+    <p class="secundario">Protocolo {{ d.protocolo }}</p>
+  }
+  <p class="descricao">{{ d.descricao || 'Sem descrição' }}</p>
+
+  <dl>
+    <dt>Bairro</dt>
+    <dd>{{ bairro() || 'Não informado' }}</dd>
+    <dt>Autor</dt>
+    <dd>{{ d.autorNome }} · {{ rotuloPerfil[d.autorPerfil] }}</dd>
+    <dt>Vereador</dt>
+    <dd>{{ d.vereadorNome || 'Não informado' }}</dd>
+  </dl>
+
+  @if (editavel() || excluivel()) {
+    <div class="acoes">
+      @if (editavel()) {
+        <a class="botao" [routerLink]="['/demandas', d.id, 'editar']">Editar</a>
+      }
+      @if (excluivel()) {
+        <button
+          class="botao botao-secundario"
+          type="button"
+          [disabled]="exclusao.ocupada()"
+          (click)="confirmarExclusao.abrir()"
+        >
+          Excluir
+        </button>
+      }
+    </div>
+    @if (exclusao.erro(); as erro) {
+      <p class="erro" role="alert">{{ erro }}</p>
+    }
+  }
+  <app-confirmar
+    #confirmarExclusao
+    titulo="Excluir demanda?"
+    acao="Excluir"
+    (confirmado)="excluir()"
+  >
+    <p>O texto e as fotos serão apagados para todos. Não é possível desfazer.</p>
+  </app-confirmar>
+
+  @if (d.localizacao; as local) {
+    <h2>Localização</h2>
+    <app-mapa [ponto]="local" />
+    <p><a [href]="rota()" target="_blank" rel="noopener">Abrir no Google Maps</a></p>
+  }
+
+  @if (d.fotos.length) {
+    <h2>Fotos</h2>
+    <div class="fotos">
+      @for (f of d.fotos; track f.caminho) {
+        <app-foto
+          [caminho]="f.caminho"
+          [descricao]="'Foto ' + ($index + 1) + ' de ' + d.fotos.length"
+        />
+      }
+    </div>
+  }
+
+  <h2>Andamento</h2>
+  <ol>
+    @for (e of etapas(); track e.rotulo) {
+      <li>
+        <strong>{{ e.rotulo }}</strong> em {{ e.em | date: "dd/MM/yyyy 'às' HH:mm" }}
+        @if (e.motivo) {
+          <br />Motivo: {{ e.motivo }}
+        }
+      </li>
+    }
+  </ol>
+} @else if (demanda() === null && !exclusao.ocupada()) {
+  <h1>Demanda não encontrada</h1>
+  <p>Ela não existe ou não está visível para o seu perfil.</p>
+  <p><a routerLink="/board">Ir para o board</a></p>
+} @else {
+  <p>Carregando…</p>
+}

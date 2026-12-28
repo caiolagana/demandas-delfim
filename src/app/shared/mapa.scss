@@ -1,0 +1,21 @@
+@import 'leaflet/dist/leaflet.css';
+
+.mapa {
+  // Contexto próprio: os z-index do Leaflet não passam por cima do menu.
+  isolation: isolate;
+  height: 288px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+}
+
+.mapa-pino {
+  path {
+    fill: var(--cor-primaria);
+    stroke: var(--cor-sobre-primaria);
+    stroke-width: 2;
+  }
+
+  circle {
+    fill: var(--cor-sobre-primaria);
+  }
+}

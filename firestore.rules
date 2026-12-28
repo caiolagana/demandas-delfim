@@ -46,6 +46,134 @@ service cloud.firestore {
           && request.resource.data.ativo is bool;
     }
 
+    // Listas de apoio. A escrita pelo admin chega com as telas da etapa 4.
+    match /tipos/{id} {
+      allow read: if autenticado();
+    }
+    match /bairros/{id} {
+      allow read: if autenticado();
+    }
+    match /vereadores/{id} {
+      allow read: if autenticado();
+    }
+
+    match /demandas/{id} {
+      function uid() {
+        return request.auth.uid;
+      }
+      // Perfil de quem pede, ou '' se desativado.
+      function perfil() {
+        return eu().ativo ? eu().perfil : '';
+      }
+
+      // Mantenha igual a visivel() em storage.rules.
+      function visivel(d) {
+        return perfil() != '' && (
+          d.autorId == uid()
+          || d.status in ['preparacao', 'enviada', 'recebida', 'execucao', 'entregue']
+          || d.vereadorId == uid() && d.status != 'rascunho'
+          || d.status == 'arquivada' && perfil() in ['vereador', 'admin']
+          || d.status == 'cancelada' && perfil() in ['executivo', 'admin']);
+      }
+
+      function fotoValida(f) {
+        return f.keys().hasOnly(['caminho', 'largura', 'altura'])
+          && f.caminho.matches('demandas/' + id + '/[A-Za-z0-9-]+[.]jpg')
+          && f.largura is int && f.altura is int;
+      }
+      function fotosValidas(l) {
+        return l is list && l.size() <= 6
+          && (l.size() < 1 || fotoValida(l[0])) && (l.size() < 2 || fotoValida(l[1]))
+          && (l.size() < 3 || fotoValida(l[2])) && (l.size() < 4 || fotoValida(l[3]))
+          && (l.size() < 5 || fotoValida(l[4])) && (l.size() < 6 || fotoValida(l[5]));
+      }
+      // Vale em qualquer status. Descrição e bairro são o mínimo de um rascunho; o resto pode faltar.
+      function formatoValido(d) {
+        return d.descricao is string && d.descricao.size() <= 2000 && d.descricao.trim().size() > 0
+          && (d.tipoId == null || d.tipoId is string)
+          && d.bairroId is string
+          && (d.localizacao == null || d.localizacao is latlng)
+          && (d.vereadorId == null || d.vereadorId is string)
+          && (d.vereadorNome == null || d.vereadorNome is string)
+          && fotosValidas(d.fotos)
+          // O vereador é sempre o associado das próprias demandas.
+          && (d.autorPerfil != 'vereador' || d.vereadorId == d.autorId);
+      }
+      // Todos os campos são obrigatórios, exceto fotos.
+      function completa(d) {
+        return d.tipoId is string && exists(/databases/$(database)/documents/tipos/$(d.tipoId))
+          && exists(/databases/$(database)/documents/bairros/$(d.bairroId))
+          && d.localizacao is latlng
+          && d.vereadorId is string && d.vereadorNome is string;
+      }
+      function vereadorConfere(d) {
+        let v = get(/databases/$(database)/documents/vereadores/$(d.vereadorId)).data;
+        return v.ativo && v.nome == d.vereadorNome;
+      }
+      function carimbada(d) {
+        return d.atualizadoEm == request.time && d.atualizadoPor == uid();
+      }
+      function alterou(campos) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+      }
+      function camposDeConteudo() {
+        return ['descricao', 'tipoId', 'bairroId', 'localizacao', 'fotos', 'atualizadoEm', 'atualizadoPor'];
+      }
+
+      // Documento inexistente pode ser consultado: é como o app abre um rascunho novo.
+      allow get: if autenticado() && (resource == null || visivel(resource.data));
+      allow list: if autenticado() && visivel(resource.data);
+
+      // Toda demanda nasce rascunho.
+      allow create: if autenticado()
+        && perfil() in ['cidadao', 'vereador', 'admin']
+        && request.resource.data.keys().hasOnly(['status', 'autorId', 'autorNome', 'autorPerfil',
+          'descricao', 'tipoId', 'bairroId', 'localizacao', 'fotos', 'vereadorId', 'vereadorNome',
+          'criadoEm', 'atualizadoEm', 'atualizadoPor'])
+        && request.resource.data.status == 'rascunho'
+        && request.resource.data.autorId == uid()
+        && request.resource.data.autorNome == eu().nome
+        && request.resource.data.autorPerfil == perfil()
+        && request.resource.data.criadoEm == request.time
+        && carimbada(request.resource.data)
+        && formatoValido(request.resource.data);
+
+      function salvaRascunho() {
+        return resource.data.status == 'rascunho' && resource.data.autorId == uid()
+          && request.resource.data.status == 'rascunho'
+          && alterou(camposDeConteudo().concat(['vereadorId', 'vereadorNome']));
+      }
+      function registra() {
+        return resource.data.status == 'rascunho' && resource.data.autorId == uid()
+          && request.resource.data.status == 'preparacao'
+          && alterou(camposDeConteudo().concat(['vereadorId', 'vereadorNome', 'status', 'registradaEm']))
+          && request.resource.data.registradaEm == request.time
+          && request.auth.token.email_verified == true
+          && completa(request.resource.data)
+          && vereadorConfere(request.resource.data);
+      }
+      function editaEmPreparacao() {
+        return resource.data.status == 'preparacao' && request.resource.data.status == 'preparacao'
+          && completa(request.resource.data)
+          && (
+            // Autor, vereador associado (coautor) e admin editam o conteúdo...
+            (resource.data.autorId == uid() || resource.data.vereadorId == uid() || perfil() == 'admin')
+              && alterou(camposDeConteudo())
+            // ...mas só autor e admin trocam o vereador.
+            || (resource.data.autorId == uid() || perfil() == 'admin')
+              && alterou(camposDeConteudo().concat(['vereadorId', 'vereadorNome']))
+              && vereadorConfere(request.resource.data));
+      }
+      allow update: if autenticado() && perfil() != ''
+        && carimbada(request.resource.data)
+        && formatoValido(request.resource.data)
+        && (salvaRascunho() || registra() || editaEmPreparacao());
+
+      // Só o autor exclui, e só até o envio. Nem o vereador associado nem o admin.
+      allow delete: if autenticado() && perfil() != ''
+        && resource.data.status in ['rascunho', 'preparacao'] && resource.data.autorId == uid();
+    }
+
     // O que não tem regra acima é negado.
   }
 }

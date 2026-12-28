@@ -21,6 +21,7 @@ Os dados dos emuladores ficam em `dados-emulador/`, salvos ao encerrar com Ctrl+
 | Comando | O que faz |
 |---|---|
 | `make perfil EMAIL=... PERFIL=admin` | muda o perfil de uma conta já cadastrada; use com `PRODUCAO=1` para criar o primeiro admin real |
+| `make dados-iniciais` | cria tipos e bairros que faltam; aceita `PRODUCAO=1`. `make usuarios-teste` já faz isto |
 | `make test` | testes do app |
 | `make test-rules` | testes das Security Rules, em portas próprias (`firebase.teste.json`) |
 | `make build` | build de produção, com service worker |
@@ -29,3 +30,11 @@ Os dados dos emuladores ficam em `dados-emulador/`, salvos ao encerrar com Ctrl+
 ## Cores e ícone
 
 As cores ficam em `src/styles/_tema.scss`. O ícone de origem é `design/icone.svg`.
+
+## Ao criar o projeto Firebase real
+
+Além de preencher `environment.ts` e `.firebaserc`:
+
+1. No primeiro deploy, aceite a permissão para as regras do Storage lerem o Firestore; sem ela, nenhuma foto abre.
+2. Libere a leitura das fotos pelo navegador: `gcloud storage buckets update gs://SEU_BUCKET --cors-file=cors.json`. O acesso continua exigindo login.
+3. `make dados-iniciais PRODUCAO=1`, depois `make perfil EMAIL=... PERFIL=admin PRODUCAO=1`.

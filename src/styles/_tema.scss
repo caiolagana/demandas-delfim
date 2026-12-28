@@ -1,0 +1,30 @@
+// Significado das cores. Para trocar o estilo, edite aqui ou crie um bloco
+// [data-tema='outro'] e aplique o atributo em <html>.
+// Fora do CSS: theme-color (index.html e manifest) e os ícones (design/icone.svg).
+:root {
+  --cor-primaria: var(--amarelo-500);
+  --cor-sobre-primaria: var(--cinza-900);
+  --cor-primaria-suave: var(--amarelo-100);
+  --cor-destaque-texto: var(--amarelo-800);
+  --cor-fundo: var(--cinza-50);
+  --cor-superficie: var(--branco);
+  --cor-texto: var(--cinza-900);
+  --cor-texto-secundario: var(--cinza-600);
+  --cor-borda: var(--cinza-200);
+  --cor-foco: var(--cinza-900);
+  --cor-erro: var(--vermelho-700);
+  --cor-sucesso: var(--verde-700);
+
+  --cor-status-rascunho: var(--cinza-600);
+  --cor-status-preparacao: var(--amarelo-800);
+  --cor-status-enviada: var(--azul-700);
+  --cor-status-recebida: var(--turquesa-700);
+  --cor-status-execucao: var(--laranja-700);
+  --cor-status-entregue: var(--verde-700);
+  --cor-status-arquivada: var(--cinza-600);
+  --cor-status-cancelada: var(--vermelho-700);
+
+  --raio: 8px;
+  --altura-cabecalho: 56px;
+  --altura-navegacao: 64px;
+}

@@ -234,7 +234,7 @@ test('o tipo "outro" não pode ser alterado', async () => {
   await assertFails(updateDoc(doc(como('chefe'), 'tipos/outro'), { ativo: false }));
 });
 
-test('a demanda segue com o vereador que saiu: o autor edita e o admin envia', async () => {
+test('a demanda segue com o vereador que saiu: ninguém envia até trocar o vereador', async () => {
   await ambiente.withSecurityRulesDisabled(async (c) => {
     await updateDoc(doc(c.firestore(), 'usuarios/vera'), { ativo: false });
     await updateDoc(doc(c.firestore(), 'vereadores/vera'), { ativo: false });
@@ -243,5 +243,7 @@ test('a demanda segue com o vereador que saiu: o autor edita e o admin envia', a
   const envio = { status: 'enviada', enviadaEm: serverTimestamp() };
   await assertFails(muda('vera', 'preparacao', envio));
   await assertFails(muda('vitor', 'preparacao', envio));
-  await assertSucceeds(muda('chefe', 'preparacao', envio));
+  await assertFails(muda('chefe', 'preparacao', envio));
+  await assertSucceeds(muda('chefe', 'preparacao', { vereadorId: 'vitor', vereadorNome: 'vitor' }));
+  await assertSucceeds(muda('vitor', 'preparacao', envio));
 });

@@ -1,9 +1,10 @@
-import { Component, computed, effect, inject } from '@angular/core';
+import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Atualizacao } from '../core/atualizacao';
+import { Conta } from '../core/conta';
 import { telaDeAcesso } from '../core/guards';
 import { Sessao } from '../core/sessao';
-import { Perfil } from '../core/usuario';
+import { Perfil, ROTULO_PERFIL } from '../core/usuario';
 
 interface ItemMenu {
   rota: string;
@@ -24,6 +25,15 @@ export class Layout {
   protected readonly atualizacao = inject(Atualizacao);
 
   private readonly sessao = inject(Sessao);
+
+  private readonly conta = inject(Conta);
+  private readonly tela = viewChild.required(RouterOutlet);
+
+  protected readonly perfil = computed(() => {
+    const u = this.sessao.usuarioAtual();
+    return u && ROTULO_PERFIL[u.perfil];
+  });
+  protected readonly saindo = signal(false);
 
   private readonly itens: ItemMenu[] = [
     { rota: '/board', rotulo: 'Board', icone: 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z' },
@@ -62,6 +72,18 @@ export class Layout {
     const perfil = this.sessao.usuarioAtual()?.perfil;
     return this.itens.filter((i) => perfil && (!i.perfis || i.perfis.includes(perfil)));
   });
+
+  protected async sair(): Promise<void> {
+    // Pergunta sobre alterações não salvas antes de encerrar a sessão, não depois.
+    const tela = this.tela().isActivated ? (this.tela().component as { podeSair?(): boolean }) : {};
+    if (tela.podeSair && !tela.podeSair()) return;
+    this.saindo.set(true);
+    try {
+      await this.conta.sair();
+    } finally {
+      this.saindo.set(false);
+    }
+  }
 
   constructor() {
     const router = inject(Router);

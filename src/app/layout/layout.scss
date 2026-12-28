@@ -10,15 +10,35 @@ header {
   z-index: 2;
   display: flex;
   align-items: center;
+  gap: 12px;
   height: var(--altura-cabecalho);
   padding: 0 16px;
   background: var(--cor-primaria);
 
   a {
+    margin-right: auto;
     color: var(--cor-sobre-primaria);
     font-size: 1.125rem;
     font-weight: 700;
+    line-height: 1.2;
     text-decoration: none;
+  }
+
+  .perfil {
+    font-size: 0.875rem;
+  }
+
+  button {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--cor-sobre-primaria);
+    border-radius: var(--raio);
+    background: none;
+    color: var(--cor-sobre-primaria);
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
   }
 }
 

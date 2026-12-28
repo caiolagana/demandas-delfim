@@ -9,7 +9,7 @@ import { Conta } from './core/conta';
 import { Demandas } from './core/demandas';
 import { Listas } from './core/listas';
 import { EstadoSessao, Sessao } from './core/sessao';
-import { Perfil } from './core/usuario';
+import { Perfil, ROTULO_PERFIL } from './core/usuario';
 
 const ativo = (perfil: Perfil) =>
   ({ tipo: 'ativo', conta: {}, usuario: { nome: 'Ana', perfil } }) as unknown as EstadoSessao;
@@ -88,6 +88,7 @@ describe('acesso às rotas', () => {
       estado.set(ativo(perfil));
       const { el } = await abrir('/');
       expect([...el.querySelectorAll('nav a')].map((a) => a.textContent?.trim())).toEqual(menu);
+      expect(el.querySelector('header .perfil')?.textContent).toBe(ROTULO_PERFIL[perfil]);
     });
   }
 

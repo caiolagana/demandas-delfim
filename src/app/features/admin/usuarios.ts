@@ -87,7 +87,8 @@ interface Mudanca {
         @if (deixaDeAtuar()) {
           <p>
             As demandas associadas a este vereador continuam com ele. As que estão em preparação só
-            poderão ser enviadas ou arquivadas por um administrador.
+            poderão ser enviadas se o autor ou um admin escolher outro vereador; as criadas pelo
+            próprio vereador, só arquivadas.
           </p>
         }
         @if (acao.erro(); as e) {

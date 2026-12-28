@@ -2,7 +2,6 @@ import { Routes } from '@angular/router';
 import { abrirRascunhoNovo, exigeConta, exigeEstado } from './core/guards';
 import { Layout } from './layout/layout';
 
-const emConstrucao = () => import('./shared/em-construcao').then((m) => m.EmConstrucao);
 const cadastro = () => import('./features/acesso/cadastro').then((m) => m.Cadastro);
 
 export const routes: Routes = [
@@ -44,8 +43,7 @@ export const routes: Routes = [
         path: 'dashboard',
         title: 'Dashboard',
         canActivate: [exigeConta('vereador', 'executivo', 'admin')],
-        loadComponent: emConstrucao,
-        data: { titulo: 'Dashboard', etapa: 5 },
+        loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
       },
       {
         path: 'descartadas',

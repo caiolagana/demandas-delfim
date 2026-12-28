@@ -24,8 +24,8 @@ describe('fluxo', () => {
     expect(destinos('entregue', 'exe', 'executivo')).toEqual([]);
   });
 
-  it('admin faz as duas partes, mas não move rascunho nem demanda encerrada', () => {
-    expect(destinos('preparacao', 'chefe', 'admin')).toEqual(['enviada', 'arquivada']);
+  it('admin faz as duas partes, mas não envia nem move rascunho ou demanda encerrada', () => {
+    expect(destinos('preparacao', 'chefe', 'admin')).toEqual(['arquivada']);
     expect(destinos('execucao', 'chefe', 'admin')).toEqual(['entregue', 'cancelada']);
     for (const s of ['rascunho', 'entregue', 'arquivada', 'cancelada'] as Status[]) {
       expect(destinos(s, 'chefe', 'admin')).toEqual([]);

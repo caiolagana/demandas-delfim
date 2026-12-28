@@ -8,8 +8,10 @@ type CampoData =
 export interface Transicao {
   de: Status[];
   para: Status;
-  /** Quem move, além do admin. "associado" é o vereador da demanda. */
+  /** Quem move, além do admin, salvo `semAdmin`. "associado" é o vereador da demanda. */
   quem: 'associado' | 'executivo';
+  /** O admin não envia: a decisão é do vereador. */
+  semAdmin?: true;
   data: CampoData;
   motivo?: 'motivoArquivamento' | 'motivoCancelamento';
   /** Texto do botão. */
@@ -21,7 +23,14 @@ export interface Transicao {
  * está em firestore.rules, e tests/rules/fluxo.test.mjs confere que os dois coincidem.
  */
 export const TRANSICOES: Transicao[] = [
-  { de: ['preparacao'], para: 'enviada', quem: 'associado', data: 'enviadaEm', acao: 'Enviar' },
+  {
+    de: ['preparacao'],
+    para: 'enviada',
+    quem: 'associado',
+    semAdmin: true,
+    data: 'enviadaEm',
+    acao: 'Enviar',
+  },
   {
     de: ['preparacao'],
     para: 'arquivada',
@@ -55,7 +64,7 @@ export function transicoesDe(d: Resumo, uid: string, perfil: Perfil): Transicao[
   return TRANSICOES.filter(
     (t) =>
       t.de.includes(d.status) &&
-      (perfil === 'admin' ||
+      ((perfil === 'admin' && !t.semAdmin) ||
         (t.quem === 'executivo'
           ? perfil === 'executivo'
           : perfil === 'vereador' && d.vereadorId === uid)),

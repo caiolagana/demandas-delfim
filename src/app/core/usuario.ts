@@ -6,7 +6,7 @@ export const ROTULO_PERFIL: Record<Perfil, string> = {
   cidadao: 'Cidadão',
   vereador: 'Vereador',
   executivo: 'Executivo',
-  admin: 'Administrador',
+  admin: 'Admin',
 };
 
 /** Documento usuarios/{uid}. */

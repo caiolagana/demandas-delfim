@@ -9,11 +9,11 @@ Planejamento do PWA. Itens marcados com **[proposta]** não estavam no pedido or
 | Cidadão | Autocadastro | Vê as demandas em andamento e entregues, cria as suas e as edita em "Rascunho" e "Em preparação" |
 | Vereador | Promovido por um admin | Cria e edita as suas demandas, tria as dos cidadãos, envia à prefeitura ou arquiva |
 | Executivo | Promovido por um admin | Recebe, cancela, reclassifica o tipo, executa e entrega |
-| Admin | Primeiro via script, demais pelo app | Tudo o que os outros três fazem, em qualquer demanda, e ainda gerencia usuários, tipos e bairros |
+| Admin | Primeiro via script, demais pelo app | Tudo o que os outros três fazem, em qualquer demanda, exceto enviar à prefeitura, e ainda gerencia usuários, tipos e bairros |
 
 - Todo cadastro público nasce como **cidadão**. Ninguém escolhe o próprio perfil, senão qualquer pessoa se declararia executivo.
-- Admin é um quarto valor de `perfil`, que soma os poderes dos demais. Onde este plano diz "vereador associado" ou "executivo", o admin também pode. A exceção é o rascunho alheio, que nem o admin vê.
-- O admin não ignora o fluxo: ele executa qualquer transição da tabela abaixo, mas não cria outras, como reabrir uma demanda entregue.
+- Admin é um quarto valor de `perfil`, que soma os poderes dos demais. Onde este plano diz "vereador associado" ou "executivo", o admin também pode. As exceções são o envio à prefeitura, que é só do vereador associado, e o rascunho alheio, que nem o admin vê.
+- O admin não ignora o fluxo: ele executa as transições da tabela abaixo, menos o envio, e não cria outras, como reabrir uma demanda entregue.
 - Um admin não muda o próprio perfil nem se desativa; só outro admin faz isso. Assim sempre resta ao menos um **[proposta]**.
 
 ## 2. Fluxo da demanda
@@ -61,7 +61,7 @@ Entregue, Cancelada e Arquivada são finais. Qualquer outra transição é recus
 - Demanda de vereador: é o próprio autor.
 - Demanda de cidadão: ele escolhe o vereador, obrigatoriamente. O vereador escolhido funciona como **coautor**: vê tudo o que o cidadão vê daquela demanda, inclusive se for cancelada, e recebe as mesmas notificações.
 - A coautoria começa no registro. O rascunho continua visível só ao autor.
-- Se o vereador deixar o cargo ou for desativado, as demandas **continuam associadas a ele**. As que estiverem em "Em preparação" só podem ser enviadas ou arquivadas por um admin; o autor ainda pode editá-las e, se quiser, escolher outro vereador.
+- Se o vereador deixar o cargo ou for desativado, as demandas **continuam associadas a ele**. As que estiverem em "Em preparação" só podem ser enviadas depois que o autor ou um admin escolher outro vereador. As criadas pelo próprio vereador não mudam de associado: o admin só pode arquivá-las.
 
 **Visibilidade**
 
@@ -111,10 +111,12 @@ Entregue, Cancelada e Arquivada são finais. Qualquer outra transição é recus
 - Filtros: tipo, bairro, vereador, período e texto. "Entregue" mostra os últimos 90 dias por padrão, com opção de ver um ano ou todas.
 
 **Dashboard**
-- Totais: abertas, em execução e entregues no período. Canceladas só para executivo e admin; arquivadas só para vereador e admin.
-- Demandas por tipo, por bairro e por mês (registradas x entregues). Rascunhos não entram em nenhum indicador.
-- Tempo médio em cada etapa e lista das abertas há mais tempo.
-- Filtro de período. O vereador alterna entre "minhas" e "todas".
+- **No período** (este mês, 3 meses, 12 meses ou tudo, sempre a partir do dia 1): registradas, entregues, canceladas (só executivo e admin) e arquivadas (só vereador e admin).
+- Registradas por tipo e por bairro; registradas x entregues por mês, ou por ano se passar de 24 meses.
+- Tempo médio em cada etapa, contando as demandas que a concluíram no período, e do registro à entrega.
+- **Agora**, sem depender do período: abertas, em execução e as cinco abertas há mais tempo.
+- Rascunhos não entram em nenhum indicador. Arquivadas e canceladas só entram nos próprios totais: como nem todos as veem, incluí-las nos demais daria números diferentes para cada perfil.
+- O vereador alterna entre todas e as associadas a ele.
 
 ## 4. Modelo de dados (Firestore)
 
@@ -255,7 +257,7 @@ O pedido cita o SVG como referência de **cores**; o desenho da onça não entra
 | 2 (concluída) | Rascunho; criar, editar e detalhar demanda, com fotos e mapa; tipos e bairros iniciais | cidadão e vereador registram pelo celular, com localização e, se quiserem, fotos |
 | 3 (concluída) | Fluxo, reclassificação de tipo pelo executivo, regras de transição com testes, board, protocolo, histórico | uma demanda vai de "Rascunho" a "Entregue", e outras a "Cancelada" e "Arquivada" com motivo |
 | 4 (concluída) | Telas de admin: usuários, tipos, bairros | prefeitura opera sem o desenvolvedor |
-| 5 | Dashboard | indicadores conferem com os dados de teste |
+| 5 (concluída) | Dashboard | indicadores conferem com os dados de teste |
 | 6 | Notificações, App Check, exclusão de conta, acessibilidade | pronto para o piloto |
 
 As regras de acesso de cada coleção entram junto com ela, não no fim. Sugiro um piloto com um vereador e um executivo ao fim da etapa 4.
@@ -282,7 +284,7 @@ As regras de acesso de cada coleção entram junto com ela, não no fim. Sugiro 
 | Colunas do board | As cinco etapas do andamento; sem Rascunho, Arquivada e Cancelada |
 | Trote ou duplicada | Status "Arquivada", distinto de "Cancelada" |
 | Cancelamento | A partir de Enviada, Recebida ou Em execução, com motivo obrigatório |
-| Admin | Pode tudo que cidadão, vereador e executivo podem, mais a administração |
+| Admin | Pode tudo que cidadão, vereador e executivo podem, menos enviar à prefeitura, mais a administração |
 | Plataforma | Angular 22; Firebase na conta atual, com cartão já cadastrado |
 
 **Pendentes**

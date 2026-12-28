@@ -1,0 +1,107 @@
+<h1>Dashboard</h1>
+
+<div class="filtros">
+  @if (vereador) {
+    <label class="campo">
+      Demandas
+      <select #quais (change)="soMinhas.set(quais.value === 'minhas')">
+        <option value="todas">Todas</option>
+        <option value="minhas">Associadas a mim</option>
+      </select>
+    </label>
+  }
+  <label class="campo">
+    Período
+    <select #periodo (change)="meses.set(+periodo.value)">
+      <option value="1">Este mês</option>
+      <option value="3">Últimos 3 meses</option>
+      <option value="12" selected>Últimos 12 meses</option>
+      <option value="0">Tudo</option>
+    </select>
+  </label>
+</div>
+
+@if (dados(); as d) {
+  <h2>No período</h2>
+  <dl class="numeros">
+    <div>
+      <dt>Registradas</dt>
+      <dd>{{ d.registradas }}</dd>
+    </div>
+    <div>
+      <dt>Entregues</dt>
+      <dd>{{ d.entregues }}</dd>
+    </div>
+    @if (verCanceladas) {
+      <div>
+        <dt>Canceladas</dt>
+        <dd>{{ d.canceladas }}</dd>
+      </div>
+    }
+    @if (verArquivadas) {
+      <div>
+        <dt>Arquivadas</dt>
+        <dd>{{ d.arquivadas }}</dd>
+      </div>
+    }
+  </dl>
+  <p class="nota">Arquivadas e canceladas não entram em nenhum outro número desta página.</p>
+
+  <div class="quadros">
+    <section class="largo" aria-labelledby="t-meses">
+      <h3 id="t-meses">Registradas e entregues por {{ d.porAno ? 'ano' : 'mês' }}</h3>
+      <app-colunas [colunas]="d.colunas" [porAno]="d.porAno" />
+    </section>
+    <section aria-labelledby="t-tipos">
+      <h3 id="t-tipos">Registradas por tipo</h3>
+      <app-barras [barras]="tipos()" />
+    </section>
+    <section aria-labelledby="t-bairros">
+      <h3 id="t-bairros">Registradas por bairro</h3>
+      <app-barras [barras]="bairros()" />
+    </section>
+    <section class="largo" aria-labelledby="t-etapas">
+      <h3 id="t-etapas">Tempo médio em cada etapa</h3>
+      <p class="nota">
+        Conta as demandas que concluíram a etapa no período.
+        @if (d.tempoTotal !== null) {
+          Do registro à entrega: <strong>{{ emDias(d.tempoTotal) }}</strong>, em média.
+        }
+      </p>
+      <app-barras [barras]="etapas()" />
+    </section>
+  </div>
+
+  <h2>Agora</h2>
+  <p class="nota">Situação de hoje, qualquer que seja o período escolhido.</p>
+  <dl class="numeros">
+    <div>
+      <dt>Abertas</dt>
+      <dd>{{ d.abertas }}</dd>
+    </div>
+    <div>
+      <dt>Em execução</dt>
+      <dd>{{ d.emExecucao }}</dd>
+    </div>
+  </dl>
+  <div class="quadros">
+    <section class="largo" aria-labelledby="t-antigas">
+      <h3 id="t-antigas">Abertas há mais tempo</h3>
+      <ul class="antigas">
+        @for (x of d.maisAntigas; track x.id) {
+          <li>
+            <a [routerLink]="['/demandas', x.id]">
+              <span class="descricao">{{ x.descricao }}</span>
+              <strong>{{ idade(x) }}</strong>
+              <span class="nota">{{ tipo(x) }} · {{ bairro(x) }} · {{ rotulo[x.status] }}</span>
+            </a>
+          </li>
+        } @empty {
+          <li class="nota">Nenhuma demanda aberta.</li>
+        }
+      </ul>
+    </section>
+  </div>
+} @else {
+  <p>Carregando…</p>
+}

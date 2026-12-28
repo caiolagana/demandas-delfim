@@ -195,7 +195,8 @@ service cloud.firestore {
           || get(/databases/$(database)/documents/tipos/$(request.resource.data.tipoId)).data.ativo;
       }
       function envia() {
-        return vereadorDaDemanda() && move('enviada', 'enviadaEm', []);
+        // Nem o admin envia: a decisão é do vereador associado.
+        return perfil() == 'vereador' && resource.data.vereadorId == uid() && move('enviada', 'enviadaEm', []);
       }
       function arquiva() {
         return vereadorDaDemanda() && move('arquivada', 'arquivadaEm', ['motivoArquivamento'])

@@ -1,5 +1,11 @@
 <header>
   <a routerLink="/">Demandas Delfim Moreira</a>
+  @if (perfil(); as p) {
+    <span class="perfil">{{ p }}</span>
+    <button type="button" [disabled]="saindo()" (click)="sair()">
+      {{ saindo() ? 'Saindo…' : 'Sair' }}
+    </button>
+  }
 </header>
 
 <nav aria-label="Principal">

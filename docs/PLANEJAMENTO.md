@@ -262,7 +262,7 @@ O pedido cita o SVG como referência de **cores**; o desenho da onça não entra
 
 As regras de acesso de cada coleção entram junto com ela, não no fim. Sugiro um piloto com um vereador e um executivo ao fim da etapa 4.
 
-**Infra.** Criar um projeto Firebase novo na conta atual, que já tem cartão cadastrado, separado do `caiolagana-c1455`. Vincular o projeto novo ao plano Blaze, exigido por Storage e Functions, e configurar alerta de orçamento. Usar a região `southamerica-east1` para o Firestore, que não pode ser mudada depois. O desenvolvimento roda nos emuladores e só precisa do projeto real no primeiro deploy.
+**Infra.** Criar um projeto Firebase novo na conta atual, que já tem cartão cadastrado, separado do `caiolagana-c1455`. Vincular o projeto novo ao plano Blaze, exigido por Storage e Functions, e configurar alerta de orçamento. Usar a região `southamerica-east1` para o Firestore, que não pode ser mudada depois. O projeto real é `demandas-delfim`, criado em 28/12/2026, com o Firestore em São Paulo; no `.firebaserc` ele é o alias `producao`. O padrão continua sendo o projeto demo, para emuladores e testes nunca alcançarem os dados reais. O Google Analytics, oferecido na criação, não é usado pelo app. O bucket das fotos fica nos Estados Unidos (`us-east1`), por escolha do usuário, para usar a cota gratuita do Storage; o texto de privacidade informa isso, e a prefeitura precisa validar essa transferência (LGPD). Trocar depois exige migrar as fotos.
 
 ## 10. Decisões
 

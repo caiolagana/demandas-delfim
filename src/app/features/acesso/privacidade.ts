@@ -25,6 +25,12 @@ import { Component } from '@angular/core';
       desativa ou sai. O app usa serviços do Google para funcionar e para se proteger de acessos
       automatizados.
     </p>
+    <h2>Onde os dados ficam</h2>
+    <p>
+      Os dados ficam em servidores do Google. O cadastro e as demandas são guardados no Brasil, em
+      São Paulo. As fotos são guardadas nos Estados Unidos, onde também são tratados os dados de
+      login, como o e-mail.
+    </p>
     <h2>Seus cuidados</h2>
     <p>
       Não inclua rostos, placas de veículos nem dados pessoais de terceiros nas fotos e na

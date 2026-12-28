@@ -1,1 +1,6 @@
-{ "projects": { "default": "demo-gestao-demandas" } }
+{
+  "projects": {
+    "default": "demo-gestao-demandas",
+    "producao": "demandas-delfim"
+  }
+}

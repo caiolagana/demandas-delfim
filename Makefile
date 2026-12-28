@@ -37,8 +37,7 @@ test-functions:
 build:
 	$(NODE) npm run build
 
+# Publica no projeto real (alias "producao" de .firebaserc); o padrão é o dos emuladores.
 deploy:
-	@! grep -q "demo-" src/environments/environment.ts .firebaserc || \
-	  { echo "Configure o projeto Firebase real em src/environments/environment.ts e .firebaserc."; exit 1; }
 	$(MAKE) test test-rules test-functions build
-	$(NODE) npx firebase deploy --only hosting,firestore,storage,functions
+	$(NODE) npx firebase deploy --project producao --only hosting,firestore,storage,functions

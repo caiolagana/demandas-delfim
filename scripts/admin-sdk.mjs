@@ -5,9 +5,9 @@ import { getFirestore } from 'firebase-admin/firestore';
 
 /** Conecta aos emuladores, ou ao projeto real quando `producao` é true. */
 export function conectar(producao) {
-  const projectId = JSON.parse(readFileSync('.firebaserc', 'utf8')).projects.default;
+  const { projects } = JSON.parse(readFileSync('.firebaserc', 'utf8'));
+  const projectId = producao ? projects.producao : projects.default;
   if (producao) {
-    if (projectId.startsWith('demo-')) throw new Error('Configure o projeto real em .firebaserc.');
     delete process.env.FIRESTORE_EMULATOR_HOST;
     delete process.env.FIREBASE_AUTH_EMULATOR_HOST;
     initializeApp({ projectId, credential: applicationDefault() });

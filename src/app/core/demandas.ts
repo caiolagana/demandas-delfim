@@ -38,37 +38,38 @@ export class Demandas {
     return this.lista(where('autorId', '==', this.eu().uid), orderBy('atualizadoEm', 'desc'));
   }
 
-  /**
-   * Tudo o que o usuário pode ver no board. As encerradas vêm a partir de `desde`. São várias
-   * consultas porque as regras recusam qualquer uma que possa trazer algo proibido.
-   */
+  /** As cinco colunas do board, visíveis a todos. As entregues vêm a partir de `desde`. */
   board(desde: Date): Observable<Demanda[]> {
-    const { uid, usuario } = this.eu();
-    const { perfil } = usuario;
-    const status = (s: string) => where('status', '==', s);
-    const minhas = where('autorId', '==', uid);
-    const consultas = [
+    return this.juntar([
       this.lista(where('status', 'in', ['preparacao', 'enviada', 'recebida', 'execucao'])),
-      this.lista(status('entregue'), where('entregueEm', '>=', desde)),
-    ];
-    if (perfil !== 'executivo') consultas.push(this.lista(status('rascunho'), minhas));
-    if (perfil === 'vereador' || perfil === 'admin') {
-      consultas.push(this.lista(status('arquivada'), where('arquivadaEm', '>=', desde)));
-    } else if (perfil === 'cidadao') {
-      consultas.push(this.lista(status('arquivada'), minhas));
+      this.lista(where('status', '==', 'entregue'), where('entregueEm', '>=', desde)),
+    ]);
+  }
+
+  /**
+   * Arquivadas e canceladas, conforme o perfil. São consultas separadas porque as regras
+   * recusam qualquer uma que possa trazer algo proibido.
+   */
+  descartadas(): Observable<Demanda[]> {
+    const { uid, usuario } = this.eu();
+    const arquivadas = where('status', '==', 'arquivada');
+    const canceladas = where('status', '==', 'cancelada');
+    switch (usuario.perfil) {
+      case 'admin':
+        return this.juntar([this.lista(arquivadas), this.lista(canceladas)]);
+      case 'executivo':
+        return this.lista(canceladas);
+      case 'vereador':
+        return this.juntar([
+          this.lista(arquivadas),
+          this.lista(canceladas, where('vereadorId', '==', uid)),
+        ]);
+      default:
+        return this.juntar([
+          this.lista(arquivadas, where('autorId', '==', uid)),
+          this.lista(canceladas, where('autorId', '==', uid)),
+        ]);
     }
-    if (perfil === 'executivo' || perfil === 'admin') {
-      consultas.push(this.lista(status('cancelada'), where('canceladaEm', '>=', desde)));
-    } else {
-      consultas.push(this.lista(status('cancelada'), minhas));
-    }
-    if (perfil === 'vereador') {
-      consultas.push(this.lista(status('cancelada'), where('vereadorId', '==', uid)));
-    }
-    // Uma demanda pode vir em mais de uma consulta.
-    return combineLatest(consultas).pipe(
-      map((listas) => [...new Map(listas.flat().map((d) => [d.id, d])).values()]),
-    );
   }
 
   historico(id: string): Observable<Evento[]> {
@@ -123,10 +124,14 @@ export class Demandas {
     return updateDoc(this.ref(id), { ...dados, ...this.carimbo() });
   }
 
-  /** Rascunho -> Em preparação. */
-  async registrar(id: string, conteudo: Conteudo): Promise<void> {
+  /** Falha se o usuário ainda não pode registrar: sem conexão ou sem e-mail confirmado. */
+  async conferirRegistro(): Promise<void> {
     if (!navigator.onLine) throw new ErroApp('app/sem-conexao');
     if (!(await this.conta.emailVerificado())) throw new ErroApp('app/email-nao-verificado');
+  }
+
+  /** Rascunho -> Em preparação. Chame conferirRegistro() antes. */
+  async registrar(id: string, conteudo: Conteudo & { fotos: Foto[] }): Promise<void> {
     await updateDoc(this.ref(id), {
       ...conteudo,
       status: 'preparacao',
@@ -192,6 +197,10 @@ export class Demandas {
         (e) => o.error(e),
       ),
     );
+  }
+
+  private juntar(consultas: Observable<Demanda[]>[]): Observable<Demanda[]> {
+    return combineLatest(consultas).pipe(map((listas) => listas.flat()));
   }
 
   private ref(id: string) {

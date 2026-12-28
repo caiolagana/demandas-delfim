@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Demanda, camposFaltando, tempoNaEtapa } from '../../core/demanda';
+import { Demanda, tempoNaEtapa } from '../../core/demanda';
 import { Transicao } from '../../core/fluxo';
 import { Listas, nomeDe } from '../../core/listas';
 import { ROTULO_PERFIL } from '../../core/usuario';
@@ -11,31 +11,25 @@ import { ROTULO_PERFIL } from '../../core/usuario';
   imports: [RouterLink, DatePipe],
   template: `
     @let d = demanda();
-    <a [routerLink]="d.status === 'rascunho' ? ['/demandas', d.id, 'editar'] : ['/demandas', d.id]">
+    <a [routerLink]="['/demandas', d.id]">
       <span class="topo">
         <strong>{{ tipo() || 'Sem tipo' }}</strong>
         <span class="secundario">{{ d.protocolo }}</span>
       </span>
       <span class="descricao">{{ d.descricao }}</span>
       <span class="secundario">{{ bairro() }}</span>
-      @if (d.status === 'rascunho') {
-        @if (faltando().length) {
-          <span class="secundario">Falta: {{ faltando().join(', ') }}</span>
-        }
-      } @else {
-        <span class="secundario">{{ d.autorNome }} · {{ rotuloPerfil[d.autorPerfil] }}</span>
-        @if (d.autorId !== d.vereadorId) {
-          <span class="secundario">Vereador: {{ d.vereadorNome }}</span>
-        }
+      <span class="secundario">{{ d.autorNome }} · {{ rotuloPerfil[d.autorPerfil] }}</span>
+      @if (d.autorId !== d.vereadorId) {
+        <span class="secundario">Vereador: {{ d.vereadorNome }}</span>
       }
       <span class="secundario">
-        Criada em {{ d.criadoEm.toDate() | date: 'dd/MM/yyyy' }}
-        @if (d.status !== 'rascunho') {
-          · nesta etapa {{ tempo() }}
-        }
+        Criada em {{ d.criadoEm.toDate() | date: 'dd/MM/yyyy' }} · nesta etapa {{ tempo() }}
       </span>
+      @if (motivo(); as m) {
+        <span>Motivo: {{ m }}</span>
+      }
     </a>
-    @if (d.localizacao || acoes().length) {
+    @if (podeVerLocal() || acoes().length) {
       <div class="acoes">
         @for (t of acoes(); track t.para) {
           <button
@@ -47,7 +41,7 @@ import { ROTULO_PERFIL } from '../../core/usuario';
             {{ t.para === 'cancelada' ? 'Cancelar' : t.acao }}
           </button>
         }
-        @if (d.localizacao) {
+        @if (podeVerLocal()) {
           <button class="botao botao-secundario" type="button" (click)="verLocal.emit()">
             Ver local
           </button>
@@ -106,6 +100,7 @@ import { ROTULO_PERFIL } from '../../core/usuario';
 export class Cartao {
   readonly demanda = input.required<Demanda>();
   readonly acoes = input<Transicao[]>([]);
+  readonly comLocal = input(true);
   readonly mover = output<Transicao>();
   readonly verLocal = output<void>();
 
@@ -115,6 +110,9 @@ export class Cartao {
   protected readonly bairro = computed(() =>
     nomeDe(this.listas.bairros(), this.demanda().bairroId),
   );
-  protected readonly faltando = computed(() => camposFaltando(this.demanda()));
+  protected readonly podeVerLocal = computed(() => this.comLocal() && !!this.demanda().localizacao);
+  protected readonly motivo = computed(
+    () => this.demanda().motivoArquivamento ?? this.demanda().motivoCancelamento,
+  );
   protected readonly tempo = computed(() => tempoNaEtapa(this.demanda()));
 }

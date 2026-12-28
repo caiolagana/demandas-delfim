@@ -209,10 +209,39 @@ test('depois de enviada, ninguém altera o conteúdo', async () => {
 test('exige o carimbo de quem alterou', () =>
   assertFails(updateDoc(ref('ana', 'rascunho'), { descricao: 'x' })));
 
-test('listas: autenticado lê, ninguém grava', async () => {
-  for (const l of ['tipos', 'bairros', 'vereadores']) {
+test('listas: autenticado lê; só o admin grava', async () => {
+  const item = { nome: 'Iluminação', ordem: 5, ativo: true };
+  for (const l of ['tipos', 'bairros']) {
     await assertSucceeds(getDocs(collection(como('ana'), l)));
     await assertFails(getDocs(collection(ambiente.unauthenticatedContext().firestore(), l)));
-    await assertFails(setDoc(doc(como('chefe'), l, 'novo'), { nome: 'x' }));
+    for (const uid of ['ana', 'vera', 'exe', 'inativo'])
+      await assertFails(setDoc(doc(como(uid), l, 'novo'), item));
+    const novo = doc(como('chefe'), l, 'novo');
+    await assertSucceeds(setDoc(novo, item));
+    await assertSucceeds(updateDoc(novo, { ativo: false }));
+    await assertFails(updateDoc(novo, { nome: ' ' }));
+    await assertFails(updateDoc(novo, { cor: 'azul' }));
+    await assertFails(deleteDoc(novo));
   }
+  await assertSucceeds(getDocs(collection(como('ana'), 'vereadores')));
+  await assertFails(setDoc(doc(como('chefe'), 'vereadores/novo'), { nome: 'x', ativo: true }));
+});
+
+test('o tipo "outro" não pode ser alterado', async () => {
+  await ambiente.withSecurityRulesDisabled((c) =>
+    setDoc(doc(c.firestore(), 'tipos/outro'), { nome: 'Outro', ordem: 9999, ativo: true }),
+  );
+  await assertFails(updateDoc(doc(como('chefe'), 'tipos/outro'), { ativo: false }));
+});
+
+test('a demanda segue com o vereador que saiu: o autor edita e o admin envia', async () => {
+  await ambiente.withSecurityRulesDisabled(async (c) => {
+    await updateDoc(doc(c.firestore(), 'usuarios/vera'), { ativo: false });
+    await updateDoc(doc(c.firestore(), 'vereadores/vera'), { ativo: false });
+  });
+  await assertSucceeds(muda('ana', 'preparacao', { descricao: 'nova' }));
+  const envio = { status: 'enviada', enviadaEm: serverTimestamp() };
+  await assertFails(muda('vera', 'preparacao', envio));
+  await assertFails(muda('vitor', 'preparacao', envio));
+  await assertSucceeds(muda('chefe', 'preparacao', envio));
 });

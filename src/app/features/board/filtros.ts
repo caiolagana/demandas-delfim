@@ -1,4 +1,5 @@
 import { Demanda, inicioDaEtapa } from '../../core/demanda';
+import { simplificar } from '../../core/texto';
 
 export interface Filtros {
   texto: string;
@@ -9,15 +10,8 @@ export interface Filtros {
 
 export const SEM_FILTROS: Filtros = { texto: '', tipoId: '', bairroId: '', vereadorId: '' };
 
-/** Sem acentos nem maiúsculas, para "agua" encontrar "Água". */
-const simplificar = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase();
-
 export function filtrar(demandas: Demanda[], f: Filtros): Demanda[] {
-  const texto = simplificar(f.texto.trim());
+  const texto = simplificar(f.texto);
   return demandas.filter(
     (d) =>
       (!f.tipoId || d.tipoId === f.tipoId) &&

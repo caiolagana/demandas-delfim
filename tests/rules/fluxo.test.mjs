@@ -128,7 +128,7 @@ test('o histórico segue a visibilidade da demanda e ninguém o escreve', async 
   await assertFails(setDoc(doc(como('chefe'), 'demandas/enviada/historico/x'), { acao: 'x' }));
 });
 
-test('consultas do board por perfil', async () => {
+test('consultas do board e das descartadas por perfil', async () => {
   const lista = (uid, ...filtros) => getDocs(query(collection(como(uid), 'demandas'), ...filtros));
   const status = (s) => where('status', '==', s);
   const desde = (campo) => where(campo, '>=', new Date(2020, 0, 1));
@@ -142,12 +142,8 @@ test('consultas do board por perfil', async () => {
     }
   }
   await assertSucceeds(lista('vera', status('cancelada'), where('vereadorId', '==', 'vera')));
-  for (const uid of ['vera', 'chefe'])
-    await assertSucceeds(lista(uid, status('arquivada'), desde('arquivadaEm')));
-  for (const uid of ['exe', 'chefe'])
-    await assertSucceeds(lista(uid, status('cancelada'), desde('canceladaEm')));
-  for (const uid of ['ana', 'exe'])
-    await assertFails(lista(uid, status('arquivada'), desde('arquivadaEm')));
-  for (const uid of ['ana', 'vera'])
-    await assertFails(lista(uid, status('cancelada'), desde('canceladaEm')));
+  for (const uid of ['vera', 'chefe']) await assertSucceeds(lista(uid, status('arquivada')));
+  for (const uid of ['exe', 'chefe']) await assertSucceeds(lista(uid, status('cancelada')));
+  for (const uid of ['ana', 'exe']) await assertFails(lista(uid, status('arquivada')));
+  for (const uid of ['ana', 'vera']) await assertFails(lista(uid, status('cancelada')));
 });

@@ -27,7 +27,7 @@ Planejamento do PWA. Itens marcados com **[proposta]** não estavam no pedido or
                                                             Cancelada
 ```
 
-**Rascunho** é onde a demanda fica enquanto faltam campos obrigatórios. O mínimo para criar um rascunho é **descrição e bairro**: com os dois, o botão "Salvar rascunho" é liberado e o app também passa a salvar sozinho. Antes disso, nada é gravado, e o app avisa se a pessoa sair da tela. Com tudo preenchido, o botão "Registrar" é liberado e o autor a move para "Em preparação". A passagem é por botão, não automática, para a demanda não se tornar pública no meio da digitação **[proposta]**.
+**Rascunho** é onde a demanda fica enquanto faltam campos obrigatórios. O mínimo para criar um rascunho é **descrição e bairro**: com os dois, o botão "Salvar rascunho" é liberado. **Nada é salvo automaticamente**, nem as fotos: só ao clicar em um botão. O app avisa se a pessoa sair com algo não salvo. Com tudo preenchido, o botão "Registrar" é liberado e o autor a move para "Em preparação". A passagem é por botão, não automática, para a demanda só se tornar pública por decisão do autor.
 
 Campos obrigatórios para registrar: **tipo, descrição, bairro, localização e vereador associado**. As fotos são o único campo opcional. Enquanto faltar algum obrigatório, o botão fica bloqueado e o banco também recusa a passagem.
 
@@ -61,7 +61,7 @@ Entregue, Cancelada e Arquivada são finais. Qualquer outra transição é recus
 - Demanda de vereador: é o próprio autor.
 - Demanda de cidadão: ele escolhe o vereador, obrigatoriamente. O vereador escolhido funciona como **coautor**: vê tudo o que o cidadão vê daquela demanda, inclusive se for cancelada, e recebe as mesmas notificações.
 - A coautoria começa no registro. O rascunho continua visível só ao autor.
-- Se o vereador deixar o cargo ou for desativado, o admin transfere as demandas dele para outro **[proposta]**.
+- Se o vereador deixar o cargo ou for desativado, as demandas **continuam associadas a ele**. As que estiverem em "Em preparação" só podem ser enviadas ou arquivadas por um admin; o autor ainda pode editá-las e, se quiser, escolher outro vereador.
 
 **Visibilidade**
 
@@ -90,24 +90,25 @@ Entregue, Cancelada e Arquivada são finais. Qualquer outra transição é recus
 | `/completar-cadastro` | Dados que faltam no primeiro acesso com Google | conta sem cadastro |
 | `/recuperar-senha` | Envio do link de redefinição | público |
 | `/privacidade` | Termos de uso e política de privacidade (LGPD) | público |
-| `/board` | Board por status, com as colunas visíveis ao perfil | autenticado (cidadão: só leitura) |
+| `/board` | Board por status, igual para todos | autenticado (cidadão: só leitura) |
 | `/minhas-demandas` | Todas as próprias demandas, inclusive rascunhos, canceladas e arquivadas, com linha do tempo | cidadão, vereador, admin |
-| `/demandas/nova` | Formulário com fotos (câmera ou galeria) e localização no mapa; salva como rascunho | cidadão, vereador, admin |
+| `/descartadas` | Arquivadas e canceladas, com o motivo | vereador, executivo, admin |
+| `/demandas/nova` | Formulário com fotos (câmera ou galeria) e localização no mapa; pode ser salvo como rascunho | cidadão, vereador, admin |
 | `/demandas/:id` | Detalhe, fotos, mapa, histórico e ações permitidas | conforme visibilidade |
 | `/demandas/:id/editar` | Edição | "Rascunho": autor. "Em preparação": autor, vereador associado ou admin |
 | `/dashboard` | Indicadores | vereador, executivo, admin |
 | `/perfil` | Dados pessoais, notificações, sair, excluir conta | autenticado |
 | `/admin/usuarios` | Definir perfil, desativar acesso | admin |
 | `/admin/tipos` | Criar, renomear, ordenar, desativar tipos | admin |
-| `/admin/bairros` | Idem para bairros | admin |
+| `/admin/bairros` | Criar (vários de uma vez), renomear, desativar; em ordem alfabética | admin |
 
 **Board**
-- Desktop: oito colunas, com arrastar e soltar. "Rascunho" vem primeiro e traz só os do próprio usuário. "Arquivada" e "Cancelada" ficam no fim, recolhidas, e trazem todas ou só as próprias, conforme a tabela da seção 2. O executivo não cria demandas, então não tem "Rascunho" nem "Arquivada". Só as colunas de destino válidas para aquele perfil aceitam o cartão.
+- Cinco colunas, iguais para todos: Em preparação, Enviada, Recebida, Em execução e Entregue. No desktop, com arrastar e soltar; só as colunas de destino válidas para aquele perfil aceitam o cartão.
+- **Rascunhos não aparecem no board**: ficam em "Minhas demandas". **Arquivadas e canceladas também não**: o autor as vê em "Minhas demandas", e vereador, executivo e admin, na tela "Arquivadas e canceladas", conforme a visibilidade da seção 2.
 - Celular: uma coluna por vez, com abas e contador. A movimentação é por botão ("Enviar", "Receber"), pois arrastar entre colunas em tela pequena funciona mal. Os botões também existem no desktop, por acessibilidade.
 - Registrar, enviar e entregar pedem confirmação, já que não há volta. Cancelar e arquivar abrem um diálogo com o campo **motivo**, obrigatório.
-- Cartão de rascunho: mostra o que já foi preenchido e quais campos faltam.
 - Cartão: protocolo, tipo, bairro, trecho da descrição, autor com rótulo do perfil, vereador, data de criação, dias na etapa e botão de localização, que abre o mapa. Sem miniatura: as fotos aparecem só no detalhe.
-- Filtros: tipo, bairro, vereador, período e texto. "Entregue", "Cancelada" e "Arquivada" mostram os últimos 90 dias por padrão, com opção de ver um ano ou todas.
+- Filtros: tipo, bairro, vereador, período e texto. "Entregue" mostra os últimos 90 dias por padrão, com opção de ver um ano ou todas.
 
 **Dashboard**
 - Totais: abertas, em execução e entregues no período. Canceladas só para executivo e admin; arquivadas só para vereador e admin.
@@ -156,7 +157,7 @@ contadores/{ano}                   # sequência do protocolo
 
 - Em rascunho, só descrição e bairro são exigidos. As regras exigem o preenchimento na passagem para "Em preparação".
 - Tipos e bairros são **desativados, nunca apagados**: demandas antigas continuam apontando para eles.
-- As regras do Firestore recusam a consulta inteira se ela puder trazer algo proibido. Por isso o board combina as demandas dos status visíveis ao perfil, as do próprio autor (`autorId`, qualquer status) e, para vereadores, as associadas a ele (`vereadorId`, exceto rascunhos). Histórico e fotos seguem a visibilidade da demanda.
+- As regras do Firestore recusam a consulta inteira se ela puder trazer algo proibido. Por isso arquivadas e canceladas são buscadas com uma consulta diferente para cada perfil. Histórico e fotos seguem a visibilidade da demanda.
 - `fotos` guarda o caminho no Storage, não uma URL com token, que daria acesso também a quem não tem conta.
 
 ## 5. Arquitetura
@@ -241,7 +242,7 @@ O pedido cita o SVG como referência de **cores**; o desenho da onça não entra
 
 ## 8. Uso offline e notificações
 
-- Offline na v1: o app abre e mostra as demandas já carregadas. Os textos de um rascunho podem ser preenchidos sem sinal e sincronizam depois. Anexar fotos e registrar exigem conexão, porque o upload não tem fila offline nativa. Uma fila de envio fica para depois da v1, se o sinal na zona rural se mostrar um problema.
+- Offline na v1: o app abre e mostra as demandas já carregadas. Um rascunho sem fotos pode ser salvo sem sinal e sincroniza depois. Enviar fotos e registrar exigem conexão, porque o upload não tem fila offline nativa. Uma fila de envio fica para depois da v1, se o sinal na zona rural se mostrar um problema.
 - Notificações: o autor a cada mudança de status da sua demanda (com o motivo, se cancelada ou arquivada), o vereador associado quando a demanda é registrada e em cada mudança seguinte, o executivo quando chega uma "Enviada".
 - No iPhone, push só funciona com o PWA instalado na tela inicial (iOS 16.4+), então o app terá essa instrução.
 
@@ -251,9 +252,9 @@ O pedido cita o SVG como referência de **cores**; o desenho da onça não entra
 |---|---|---|
 | 0 (concluída) | Base: Angular, PWA, tema, layout, emuladores, Makefile | app instalável abre com o tema |
 | 1 (concluída) | Login, cadastro, recuperação, perfis, guards, primeiro admin | cada perfil vê só o seu menu e o admin vê todos |
-| 2 (concluída) | Rascunho com salvamento automático; criar, editar e detalhar demanda, com fotos e mapa; tipos e bairros iniciais | cidadão e vereador registram pelo celular, com localização e, se quiserem, fotos |
+| 2 (concluída) | Rascunho; criar, editar e detalhar demanda, com fotos e mapa; tipos e bairros iniciais | cidadão e vereador registram pelo celular, com localização e, se quiserem, fotos |
 | 3 (concluída) | Fluxo, reclassificação de tipo pelo executivo, regras de transição com testes, board, protocolo, histórico | uma demanda vai de "Rascunho" a "Entregue", e outras a "Cancelada" e "Arquivada" com motivo |
-| 4 | Telas de admin: usuários, tipos, bairros | prefeitura opera sem o desenvolvedor |
+| 4 (concluída) | Telas de admin: usuários, tipos, bairros | prefeitura opera sem o desenvolvedor |
 | 5 | Dashboard | indicadores conferem com os dados de teste |
 | 6 | Notificações, App Check, exclusão de conta, acessibilidade | pronto para o piloto |
 
@@ -278,7 +279,8 @@ As regras de acesso de cada coleção entram junto com ela, não no fim. Sugiro 
 | Exclusão | Só pelo autor, em "Rascunho" e "Em preparação" |
 | Nome do autor | Visível a todos, com o rótulo do perfil |
 | Localização | GPS obrigatório em toda demanda |
-| Trote ou duplicada | Coluna "Arquivada", distinta de "Cancelada" |
+| Colunas do board | As cinco etapas do andamento; sem Rascunho, Arquivada e Cancelada |
+| Trote ou duplicada | Status "Arquivada", distinto de "Cancelada" |
 | Cancelamento | A partir de Enviada, Recebida ou Em execução, com motivo obrigatório |
 | Admin | Pode tudo que cidadão, vereador e executivo podem, mais a administração |
 | Plataforma | Angular 22; Firebase na conta atual, com cartão já cadastrado |

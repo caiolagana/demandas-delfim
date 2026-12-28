@@ -48,11 +48,36 @@ export const routes: Routes = [
         data: { titulo: 'Dashboard', etapa: 5 },
       },
       {
+        path: 'descartadas',
+        title: 'Arquivadas e canceladas',
+        canActivate: [exigeConta('vereador', 'executivo', 'admin')],
+        loadComponent: () => import('./features/demandas/descartadas').then((m) => m.Descartadas),
+      },
+      {
         path: 'admin',
         title: 'Administração',
         canActivate: [exigeConta('admin')],
-        loadComponent: emConstrucao,
-        data: { titulo: 'Administração', etapa: 4 },
+        loadComponent: () => import('./features/admin/admin').then((m) => m.Admin),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'usuarios' },
+          {
+            path: 'usuarios',
+            title: 'Usuários',
+            loadComponent: () => import('./features/admin/usuarios').then((m) => m.AdminUsuarios),
+          },
+          {
+            path: 'tipos',
+            title: 'Tipos',
+            data: { colecao: 'tipos' },
+            loadComponent: () => import('./features/admin/lista').then((m) => m.AdminLista),
+          },
+          {
+            path: 'bairros',
+            title: 'Bairros',
+            data: { colecao: 'bairros' },
+            loadComponent: () => import('./features/admin/lista').then((m) => m.AdminLista),
+          },
+        ],
       },
       {
         path: 'perfil',

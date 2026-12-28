@@ -1,5 +1,5 @@
 import { Status } from './demanda';
-import { colunasDe, podeMudarTipo, transicoesDe } from './fluxo';
+import { COLUNAS, podeMudarTipo, transicoesDe } from './fluxo';
 import { Perfil } from './usuario';
 
 const destinos = (status: Status, uid: string, perfil: Perfil) =>
@@ -7,7 +7,7 @@ const destinos = (status: Status, uid: string, perfil: Perfil) =>
 
 describe('fluxo', () => {
   it('cidadão não move nada', () => {
-    for (const s of colunasDe('cidadao')) expect(destinos(s, 'ana', 'cidadao')).toEqual([]);
+    for (const s of COLUNAS) expect(destinos(s, 'ana', 'cidadao')).toEqual([]);
   });
 
   it('vereador move só as demandas associadas a ele, em preparação', () => {

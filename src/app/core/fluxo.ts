@@ -70,10 +70,8 @@ export function podeMudarTipo(d: Resumo, perfil: Perfil): boolean {
   );
 }
 
-/** Colunas do board para cada perfil. O executivo não cria demandas nem vê arquivadas. */
-export function colunasDe(perfil: Perfil): Status[] {
-  const comuns: Status[] = ['preparacao', 'enviada', 'recebida', 'execucao', 'entregue'];
-  return perfil === 'executivo'
-    ? [...comuns, 'cancelada']
-    : ['rascunho', ...comuns, 'arquivada', 'cancelada'];
-}
+/**
+ * Colunas do board, iguais para todos. Rascunhos ficam em "Minhas demandas"; arquivadas e
+ * canceladas, na tela própria.
+ */
+export const COLUNAS: Status[] = ['preparacao', 'enviada', 'recebida', 'execucao', 'entregue'];

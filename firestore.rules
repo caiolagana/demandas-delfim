@@ -46,13 +46,23 @@ service cloud.firestore {
           && request.resource.data.ativo is bool;
     }
 
-    // Listas de apoio. A escrita pelo admin chega com as telas da etapa 4.
+    // Listas de apoio. Itens são desativados, nunca apagados: demandas antigas os citam.
+    function itemValido(d) {
+      return d.keys().hasOnly(['nome', 'ordem', 'ativo'])
+        && d.nome is string && d.nome.trim().size() > 0 && d.nome.size() <= 60
+        && d.ordem is number && d.ativo is bool;
+    }
     match /tipos/{id} {
       allow read: if autenticado();
+      allow create: if ehAdmin() && itemValido(request.resource.data);
+      // "Outro" é fixo: é a saída de quem não encontra o tipo certo.
+      allow update: if ehAdmin() && id != 'outro' && itemValido(request.resource.data);
     }
     match /bairros/{id} {
       allow read: if autenticado();
+      allow create, update: if ehAdmin() && itemValido(request.resource.data);
     }
+    // Espelho público de usuarios, escrito pelas Cloud Functions.
     match /vereadores/{id} {
       allow read: if autenticado();
     }

@@ -3,10 +3,11 @@ import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cd
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { map, switchMap } from 'rxjs';
 import { Demanda, ROTULO_STATUS, Status } from '../../core/demanda';
 import { Demandas } from '../../core/demandas';
-import { Transicao, colunasDe, transicoesDe } from '../../core/fluxo';
+import { Transicao, COLUNAS, transicoesDe } from '../../core/fluxo';
 import { Listas } from '../../core/listas';
 import { Sessao } from '../../core/sessao';
 import { Mapa, Ponto } from '../../shared/mapa';
@@ -17,7 +18,7 @@ import { Filtros, SEM_FILTROS, filtrar, ordenar } from './filtros';
 /** Colunas por status. No celular, uma por vez; no desktop, com arrastar e soltar. */
 @Component({
   selector: 'app-board',
-  imports: [CdkDrag, CdkDropList, CdkDropListGroup, CdkScrollable, Cartao, Mapa, Mover],
+  imports: [RouterLink, CdkDrag, CdkDropList, CdkDropListGroup, CdkScrollable, Cartao, Mapa, Mover],
   templateUrl: './board.html',
   styleUrl: './board.scss',
 })
@@ -38,7 +39,7 @@ export class Board {
 
   // ---------- dados e filtros
 
-  /** Alcance, em dias, das encerradas. 0: todas. */
+  /** Alcance, em dias, das entregues. 0: todas. */
   protected readonly periodo = signal(90);
   protected readonly filtros = signal<Filtros>(SEM_FILTROS);
   protected readonly filtrando = computed(() => Object.values(this.filtros()).some(Boolean));
@@ -50,10 +51,9 @@ export class Board {
   );
   protected readonly carregando = computed(() => !this.todas());
 
-  private readonly perfil = computed(() => this.sessao.usuarioAtual()?.perfil ?? 'cidadao');
   protected readonly colunas = computed(() => {
     const demandas = ordenar(filtrar(this.todas() ?? [], this.filtros()));
-    return colunasDe(this.perfil()).map((status) => ({
+    return COLUNAS.map((status) => ({
       status,
       itens: demandas.filter((d) => d.status === status),
     }));
@@ -70,22 +70,14 @@ export class Board {
 
   /** Aba aberta no celular. */
   protected readonly aba = signal<Status>('preparacao');
-  protected readonly recolhidas = signal<ReadonlySet<Status>>(new Set(['arquivada', 'cancelada']));
+  /** O cidadão encontra as dele em "Minhas demandas". */
+  protected readonly verDescartadas = computed(
+    () => this.sessao.usuarioAtual()?.perfil !== 'cidadao',
+  );
 
   protected readonly visiveis = computed(() =>
     this.celular() ? this.colunas().filter((c) => c.status === this.aba()) : this.colunas(),
   );
-
-  protected recolhida(s: Status): boolean {
-    return !this.celular() && this.recolhidas().has(s);
-  }
-  protected alternar(s: Status): void {
-    this.recolhidas.update((atual) => {
-      const nova = new Set(atual);
-      if (!nova.delete(s)) nova.add(s);
-      return nova;
-    });
-  }
 
   // ---------- movimentação
 

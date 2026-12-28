@@ -107,7 +107,9 @@
   }
 
   section {
-    flex: 0 0 272px;
+    // Dividem a largura; em telas menores, o board rola na horizontal.
+    flex: 1 0 224px;
+    min-width: 0;
     padding: 0 8px 8px;
     border: 2px solid transparent;
     border-top: 4px solid var(--cor);
@@ -115,34 +117,13 @@
     background: color-mix(in srgb, var(--cor-borda) 50%, var(--cor-fundo));
 
     h2 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 44px;
       margin: 0;
+      padding: 0 4px;
       font-size: 0.9375rem;
-
-      button {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        width: 100%;
-        min-height: 44px;
-        padding: 0 4px;
-        border: 0;
-        background: none;
-        color: inherit;
-        font: inherit;
-        cursor: pointer;
-      }
-    }
-
-    &.recolhida {
-      flex-basis: 52px;
-      padding: 0;
-
-      h2 button {
-        justify-content: flex-start;
-        padding: 12px 0;
-        writing-mode: vertical-rl;
-      }
     }
 
     &.destino {

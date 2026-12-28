@@ -24,6 +24,7 @@ import {
   podeEditar,
 } from '../../core/demanda';
 import { Demandas } from '../../core/demandas';
+import { ErroApp } from '../../core/erros';
 import { comprimir } from '../../core/imagem';
 import { ItemLista, Listas } from '../../core/listas';
 import { Sessao } from '../../core/sessao';
@@ -32,12 +33,14 @@ import { Acao } from '../../shared/formulario';
 import { ImagemFoto } from '../../shared/foto';
 import { Mapa, Ponto, longeDoMunicipio } from '../../shared/mapa';
 
-const ESPERA_MS = 800;
+/** Foto no formulário: já gravada (`foto`) ou escolhida agora e ainda só no aparelho (`nova`). */
+interface ItemFoto {
+  chave: string;
+  foto: Foto | null;
+  nova: { blob: Blob; largura: number; altura: number } | null;
+}
 
-/**
- * Formulário da demanda. Em rascunho, salva sozinho, a partir de descrição e bairro, e oferece "Registrar"; em preparação,
- * salva só pelo botão, porque a demanda já é pública e não pode ficar incompleta.
- */
+/** Formulário da demanda. Nada é gravado, nem as fotos, antes de clicar em um dos botões. */
 @Component({
   selector: 'app-formulario-demanda',
   imports: [ReactiveFormsModule, Mapa, ImagemFoto, Confirmar],
@@ -73,7 +76,7 @@ export class FormularioDemanda {
     const p = this.localizacao();
     return !!p && longeDoMunicipio(p);
   });
-  protected readonly fotos = signal<Foto[]>([]);
+  protected readonly fotos = signal<ItemFoto[]>([]);
 
   protected readonly rascunho = computed(
     () => (this.inicial()?.status ?? 'rascunho') === 'rascunho',
@@ -119,31 +122,25 @@ export class FormularioDemanda {
   protected readonly faltando = computed(() => camposFaltando(this.conteudo()));
   protected readonly faltaMinimo = computed(() => faltaParaRascunho(this.conteudo()));
 
-  /** Houve mudança ainda não entregue ao Firestore. */
+  /** Há mudança que se perderia ao sair da tela. */
   private pendente = false;
-  private relogio?: ReturnType<typeof setTimeout>;
-  /** Presente depois que o documento existe; resolve quando o servidor confirma a criação. */
-  private criacao: Promise<void> | null = null;
+  /** O documento já existe no banco. */
   protected readonly existe = signal(false);
-  protected readonly situacao = signal<'' | 'salvando' | 'salvo' | 'na-fila' | 'erro'>('');
 
   protected readonly acao = new Acao();
-  protected readonly envioFotos = new Acao();
+  protected readonly leituraFotos = new Acao();
   protected readonly buscaLocal = signal(false);
   protected readonly erroLocal = signal<string | null>(null);
 
   constructor() {
-    const aoEsconder = () => this.document.visibilityState === 'hidden' && this.descarregar();
-    this.document.addEventListener('visibilitychange', aoEsconder);
-    inject(DestroyRef).onDestroy(() => {
-      this.document.removeEventListener('visibilitychange', aoEsconder);
-      this.descarregar();
-    });
+    const janela = this.document.defaultView;
+    const aoFechar = (e: Event) => this.pendente && e.preventDefault();
+    janela?.addEventListener('beforeunload', aoFechar);
+    inject(DestroyRef).onDestroy(() => janela?.removeEventListener('beforeunload', aoFechar));
   }
 
   ngOnInit(): void {
     const d = this.inicial();
-    if (d) this.criacao = Promise.resolve();
     this.existe.set(!!d);
     this.form.setValue({
       tipoId: d?.tipoId ?? '',
@@ -153,75 +150,52 @@ export class FormularioDemanda {
     });
     if (!this.trocaVereador()) this.form.controls.vereadorId.disable();
     this.localizacao.set(d?.localizacao ?? null);
-    this.fotos.set(d?.fotos ?? []);
-    this.form.valueChanges.subscribe(() => this.mudou());
+    this.fotos.set((d?.fotos ?? []).map((foto) => ({ chave: foto.caminho, foto, nova: null })));
+    this.form.valueChanges.subscribe(() => (this.pendente = true));
   }
 
   // ---------- salvamento
 
-  private mudou(): void {
-    this.pendente = true;
-    this.situacao.set('');
-    if (!this.rascunho()) return;
-    clearTimeout(this.relogio);
-    this.relogio = setTimeout(() => this.descarregar(), ESPERA_MS);
-  }
-
-  /** Grava o rascunho agora, se houver mudança. */
-  private descarregar(): void {
-    clearTimeout(this.relogio);
-    if (!this.pendente || !this.rascunho() || this.faltaMinimo().length) return;
-    this.pendente = false;
-    const gravacao = this.gravar();
-    this.situacao.set(navigator.onLine ? 'salvando' : 'na-fila');
-    gravacao.then(
-      () => !this.pendente && this.situacao.set('salvo'),
-      (e) => {
-        console.error('[rascunho]', e);
-        this.situacao.set('erro');
-      },
-    );
-  }
-
-  private gravar(): Promise<void> {
-    if (this.criacao) return this.demandas.salvar(this.id(), this.conteudo());
-    this.existe.set(true);
-    this.criacao = this.demandas.criar(this.id(), this.conteudo()).catch((e) => {
-      // Recusada: a próxima tentativa cria de novo, em vez de alterar o que não existe.
-      this.criacao = null;
-      this.existe.set(false);
-      throw e;
-    });
-    return this.criacao;
-  }
-
-  /** Há mudanças que se perderiam ao sair da tela? */
   perderia(): boolean {
-    return this.pendente && (!this.rascunho() || this.faltaMinimo().length > 0);
+    return this.pendente;
+  }
+  descartar(): void {
+    this.pendente = false;
   }
 
   protected async salvarRascunho(): Promise<void> {
-    clearTimeout(this.relogio);
     const ok = await this.acao.executar(async () => {
-      const gravacao = this.gravar();
-      // Sem conexão a confirmação não chega, mas o rascunho já está na fila do aparelho.
-      if (navigator.onLine) await gravacao;
-      else gravacao.catch((e) => console.error('[rascunho]', e));
+      if (navigator.onLine) {
+        await this.criarSeNovo();
+        await this.demandas.salvar(this.id(), {
+          ...this.conteudo(),
+          fotos: await this.enviarNovas(),
+        });
+        await this.apagarRemovidas();
+        return;
+      }
+      if (this.fotos().some((f) => f.nova)) throw new ErroApp('app/fotos-sem-conexao');
+      // Sem conexão a confirmação só chega depois: a gravação fica na fila do aparelho.
+      const gravacao = this.existe()
+        ? this.demandas.salvar(this.id(), this.conteudo())
+        : this.demandas.criar(this.id(), this.conteudo());
+      gravacao.catch((e) => console.error('[rascunho]', e));
     });
-    if (!ok) return;
-    this.pendente = false;
-    await this.sairPara(['/minhas-demandas']);
+    if (ok) await this.sairPara(['/minhas-demandas']);
   }
 
   protected async registrar(): Promise<void> {
-    clearTimeout(this.relogio);
-    this.pendente = false;
     const ok = await this.acao.executar(async () => {
-      await this.gravarSeNovo();
-      await this.demandas.registrar(this.id(), this.conteudo());
+      // Antes de tudo, para não deixar um rascunho criado se o registro não for possível.
+      await this.demandas.conferirRegistro();
+      await this.criarSeNovo();
+      await this.demandas.registrar(this.id(), {
+        ...this.conteudo(),
+        fotos: await this.enviarNovas(),
+      });
+      await this.apagarRemovidas();
     });
     if (ok) await this.sairPara(['/demandas', this.id()]);
-    else this.pendente = true;
   }
 
   protected async salvar(): Promise<void> {
@@ -229,29 +203,50 @@ export class FormularioDemanda {
     const { vereadorId, vereadorNome, ...resto } = this.conteudo();
     const mudouVereador = vereadorId !== this.inicial()?.vereadorId;
     const dados = mudouVereador ? { ...resto, vereadorId, vereadorNome } : resto;
-    if (await this.acao.executar(() => this.demandas.salvar(this.id(), dados))) {
-      this.pendente = false;
-      await this.sairPara(['/demandas', this.id()]);
-    }
+    const ok = await this.acao.executar(async () => {
+      if (!navigator.onLine) throw new ErroApp('app/sem-conexao');
+      await this.demandas.salvar(this.id(), { ...dados, fotos: await this.enviarNovas() });
+      await this.apagarRemovidas();
+    });
+    if (ok) await this.sairPara(['/demandas', this.id()]);
   }
 
   protected async excluir(): Promise<void> {
-    clearTimeout(this.relogio);
-    this.pendente = false;
     const ok = await this.acao.executar(async () => {
-      if (!this.criacao) return;
-      await this.criacao;
       const atual = await this.demandas.ler(this.id());
       if (atual) await this.demandas.excluir(atual);
     });
     if (ok) await this.sairPara(['/minhas-demandas']);
   }
 
-  private async gravarSeNovo(): Promise<void> {
-    await (this.criacao ?? this.gravar());
+  /** As regras do Storage só aceitam fotos de uma demanda que já existe. */
+  private async criarSeNovo(): Promise<void> {
+    if (this.existe()) return;
+    await this.demandas.criar(this.id(), this.conteudo());
+    this.existe.set(true);
+  }
+
+  /** Envia as fotos novas. Se falhar no meio, a próxima tentativa continua de onde parou. */
+  private async enviarNovas(): Promise<Foto[]> {
+    for (const item of this.fotos()) {
+      if (!item.nova) continue;
+      const foto = await this.demandas.enviarFoto(this.id(), item.nova);
+      this.fotos.update((l) => l.map((i) => (i === item ? { ...i, foto, nova: null } : i)));
+    }
+    return this.fotos().flatMap((i) => i.foto ?? []);
+  }
+
+  private async apagarRemovidas(): Promise<void> {
+    const mantidas = new Set(this.fotos().map((i) => i.foto?.caminho));
+    const removidas = (this.inicial()?.fotos ?? []).filter((f) => !mantidas.has(f.caminho));
+    // A demanda já foi gravada sem elas: uma falha aqui só deixa um arquivo sem uso.
+    await Promise.all(
+      removidas.map((f) => this.demandas.apagarArquivo(f).catch((e) => console.warn('[foto]', e))),
+    );
   }
 
   private sairPara(rota: string[]) {
+    this.pendente = false;
     return this.router.navigate(rota, { replaceUrl: true });
   }
 
@@ -260,7 +255,7 @@ export class FormularioDemanda {
   protected definirPonto(p: Ponto): void {
     this.erroLocal.set(null);
     this.localizacao.set(p);
-    this.mudou();
+    this.pendente = true;
   }
 
   protected usarMinhaLocalizacao(): void {
@@ -289,30 +284,23 @@ export class FormularioDemanda {
     );
   }
 
-  // ---------- fotos: gravadas assim que adicionadas ou removidas
+  // ---------- fotos
 
   protected async adicionarFotos(entrada: HTMLInputElement): Promise<void> {
     const arquivos = [...(entrada.files ?? [])].slice(0, MAX_FOTOS - this.fotos().length);
     entrada.value = '';
-    await this.envioFotos.executar(async () => {
-      // As regras do Storage exigem que a demanda já exista no servidor.
-      if (navigator.onLine) await this.gravarSeNovo();
+    await this.leituraFotos.executar(async () => {
       for (const arquivo of arquivos) {
-        const foto = await this.demandas.enviarFoto(this.id(), await comprimir(arquivo));
-        const fotos = [...this.fotos(), foto];
-        await this.demandas.salvar(this.id(), { fotos });
-        this.fotos.set(fotos);
+        const nova = await comprimir(arquivo);
+        this.fotos.update((l) => [...l, { chave: crypto.randomUUID(), foto: null, nova }]);
+        this.pendente = true;
       }
     });
   }
 
-  protected async removerFoto(foto: Foto): Promise<void> {
-    await this.envioFotos.executar(async () => {
-      const fotos = this.fotos().filter((f) => f !== foto);
-      await this.demandas.salvar(this.id(), { fotos });
-      this.fotos.set(fotos);
-      await this.demandas.apagarArquivo(foto);
-    });
+  protected removerFoto(item: ItemFoto): void {
+    this.fotos.update((l) => l.filter((i) => i !== item));
+    this.pendente = true;
   }
 
   /** Itens ativos, mais o já escolhido, mesmo que tenha sido desativado. */
@@ -353,10 +341,14 @@ export class EditarDemanda {
 
   /** Usado pela rota antes de sair da tela. */
   podeSair(): boolean {
-    return (
-      !this.formulario()?.perderia() ||
-      !!this.janela?.confirm('Há alterações que ainda não foram salvas. Sair e perdê-las?')
+    const formulario = this.formulario();
+    if (!formulario?.perderia()) return true;
+    const sair = !!this.janela?.confirm(
+      'Há alterações que ainda não foram salvas. Sair e perdê-las?',
     );
+    // "Nova" redireciona e passa por aqui outra vez: não perguntar de novo.
+    if (sair) formulario.descartar();
+    return sair;
   }
 
   protected readonly demanda = resource({

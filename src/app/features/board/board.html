@@ -41,7 +41,7 @@
       </select>
     </label>
     <label class="campo">
-      Encerradas
+      Entregues
       <select #dias (change)="periodo.set(+dias.value)">
         <option value="90" [selected]="periodo() === 90">Últimos 90 dias</option>
         <option value="365" [selected]="periodo() === 365">Último ano</option>
@@ -76,51 +76,45 @@
       [cdkDropListEnterPredicate]="podeEntrar"
       cdkDropListSortingDisabled
       (cdkDropListDropped)="soltar($event)"
-      [class.recolhida]="recolhida(c.status)"
       [class.destino]="aceita(arrastada(), c.status)"
       [style.--cor]="'var(--cor-status-' + c.status + ')'"
       [attr.aria-label]="rotulo[c.status]"
     >
       @if (!celular()) {
         <h2>
-          <button
-            type="button"
-            [attr.aria-expanded]="!recolhida(c.status)"
-            [attr.title]="recolhida(c.status) ? 'Expandir' : 'Recolher'"
-            (click)="alternar(c.status)"
-          >
-            <span>{{ rotulo[c.status] }}</span>
-            <span>{{ c.itens.length }}</span>
-          </button>
+          <span>{{ rotulo[c.status] }}</span>
+          <span>{{ c.itens.length }}</span>
         </h2>
       }
-      @if (!recolhida(c.status)) {
-        <div class="cartoes">
-          @for (d of c.itens; track d.id) {
-            <app-cartao
-              cdkDrag
-              [cdkDragData]="d"
-              [cdkDragDisabled]="celular() || !acoes(d).length"
-              [cdkDragStartDelay]="{ touch: 250, mouse: 0 }"
-              (cdkDragStarted)="arrastada.set(d)"
-              (cdkDragEnded)="arrastada.set(null)"
-              [demanda]="d"
-              [acoes]="acoes(d)"
-              (mover)="abrirMover(d, $event)"
-              (verLocal)="verLocal(d)"
-            />
-          } @empty {
-            @if (!carregando()) {
-              <p class="vazia">
-                {{ filtrando() ? 'Nada com estes filtros.' : 'Nenhuma demanda.' }}
-              </p>
-            }
+      <div class="cartoes">
+        @for (d of c.itens; track d.id) {
+          <app-cartao
+            cdkDrag
+            [cdkDragData]="d"
+            [cdkDragDisabled]="celular() || !acoes(d).length"
+            [cdkDragStartDelay]="{ touch: 250, mouse: 0 }"
+            (cdkDragStarted)="arrastada.set(d)"
+            (cdkDragEnded)="arrastada.set(null)"
+            [demanda]="d"
+            [acoes]="acoes(d)"
+            (mover)="abrirMover(d, $event)"
+            (verLocal)="verLocal(d)"
+          />
+        } @empty {
+          @if (!carregando()) {
+            <p class="vazia">
+              {{ filtrando() ? 'Nada com estes filtros.' : 'Nenhuma demanda.' }}
+            </p>
           }
-        </div>
-      }
+        }
+      </div>
     </section>
   }
 </div>
+
+@if (verDescartadas()) {
+  <p><a routerLink="/descartadas">Ver arquivadas e canceladas</a></p>
+}
 
 <app-mover />
 

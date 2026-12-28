@@ -20,6 +20,8 @@ const MENSAGENS: Record<string, string> = {
   'storage/unauthorized': 'Você não tem permissão para fazer isto.',
   'storage/retry-limit-exceeded': 'Sem conexão. Verifique a internet e tente de novo.',
   'app/sem-conexao': 'É preciso conexão para isto. Tente de novo quando houver sinal.',
+  'app/fotos-sem-conexao':
+    'As fotos só podem ser enviadas com conexão. Remova-as para salvar agora, ou tente quando houver sinal.',
   'app/email-nao-verificado':
     'Confirme seu e-mail antes de registrar. O link foi enviado no cadastro; você pode reenviá-lo no Perfil.',
   'app/foto-invalida': 'Não foi possível ler esta imagem. Tente outra, em JPG ou PNG.',

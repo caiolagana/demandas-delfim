@@ -39,7 +39,10 @@ import { Demandas } from '../core/demandas';
   `,
 })
 export class ImagemFoto {
-  readonly caminho = input.required<string>();
+  /** Foto gravada, a baixar... */
+  readonly caminho = input<string>();
+  /** ...ou escolhida agora, ainda no aparelho. */
+  readonly blob = input<Blob>();
   readonly descricao = input('Foto da demanda');
   protected readonly url = signal<string | null>(null);
   protected readonly falhou = signal(false);
@@ -48,11 +51,14 @@ export class ImagemFoto {
     const demandas = inject(Demandas);
     effect((aoLimpar) => {
       const caminho = this.caminho();
+      const local = this.blob();
       let url: string | null = null;
       let ativa = true;
       this.url.set(null);
       this.falhou.set(false);
-      demandas.baixarFoto(caminho).then(
+      const origem = local ? Promise.resolve(local) : caminho && demandas.baixarFoto(caminho);
+      if (!origem) return;
+      origem.then(
         (blob) => {
           if (!ativa) return;
           url = URL.createObjectURL(blob);

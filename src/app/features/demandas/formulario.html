@@ -70,16 +70,20 @@
 
   <fieldset>
     <legend>Fotos (opcional)</legend>
-    <p class="secundario">Até {{ maxFotos }}. São salvas assim que adicionadas.</p>
+    <p class="secundario">Até {{ maxFotos }}. São enviadas quando você salvar.</p>
     @if (fotos().length) {
       <div class="fotos">
-        @for (f of fotos(); track f.caminho) {
+        @for (f of fotos(); track f.chave) {
           <div>
-            <app-foto [caminho]="f.caminho" [descricao]="'Foto ' + ($index + 1)" />
+            <app-foto
+              [caminho]="f.foto?.caminho"
+              [blob]="f.nova?.blob"
+              [descricao]="'Foto ' + ($index + 1)"
+            />
             <button
               class="botao botao-secundario"
               type="button"
-              [disabled]="envioFotos.ocupada()"
+              [disabled]="acao.ocupada()"
               [attr.aria-label]="'Remover foto ' + ($index + 1)"
               (click)="removerFoto(f)"
             >
@@ -89,11 +93,7 @@
         }
       </div>
     }
-    @if (!existe() && faltaMinimo().length) {
-      <p class="secundario">
-        Para adicionar fotos, preencha antes: {{ faltaMinimo().join(' e ') }}.
-      </p>
-    } @else if (fotos().length < maxFotos) {
+    @if (fotos().length < maxFotos) {
       <!-- Sem "capture": o celular oferece câmera ou galeria. -->
       <input
         #entrada
@@ -106,13 +106,13 @@
       <button
         class="botao botao-secundario"
         type="button"
-        [disabled]="envioFotos.ocupada()"
+        [disabled]="leituraFotos.ocupada()"
         (click)="entrada.click()"
       >
-        {{ envioFotos.ocupada() ? 'Enviando…' : 'Adicionar fotos' }}
+        {{ leituraFotos.ocupada() ? 'Preparando…' : 'Adicionar fotos' }}
       </button>
     }
-    @if (envioFotos.erro(); as erro) {
+    @if (leituraFotos.erro(); as erro) {
       <p class="erro" role="alert">{{ erro }}</p>
     }
   </fieldset>
@@ -124,7 +124,7 @@
     <button
       class="botao"
       type="submit"
-      [disabled]="faltando().length > 0 || acao.ocupada() || envioFotos.ocupada()"
+      [disabled]="faltando().length > 0 || acao.ocupada() || leituraFotos.ocupada()"
     >
       {{ rascunho() ? 'Registrar' : 'Salvar alterações' }}
     </button>
@@ -140,29 +140,16 @@
       <button
         class="botao botao-secundario"
         type="button"
-        [disabled]="faltaMinimo().length > 0 || acao.ocupada() || envioFotos.ocupada()"
+        [disabled]="faltaMinimo().length > 0 || acao.ocupada() || leituraFotos.ocupada()"
         (click)="salvarRascunho()"
       >
         Salvar rascunho
       </button>
       <p class="secundario" role="status">
-        @if (faltaMinimo().length) {
+        @if (acao.ocupada()) {
+          Salvando…
+        } @else if (faltaMinimo().length) {
           Para salvar o rascunho, falta: {{ faltaMinimo().join(' e ') }}.
-        } @else {
-          @switch (situacao()) {
-            @case ('salvando') {
-              Salvando…
-            }
-            @case ('salvo') {
-              Rascunho salvo automaticamente.
-            }
-            @case ('na-fila') {
-              Salvo neste aparelho. Será enviado quando houver conexão.
-            }
-            @case ('erro') {
-              Não foi possível salvar o rascunho.
-            }
-          }
         }
       </p>
     </div>
@@ -170,7 +157,7 @@
       <button
         class="botao botao-secundario"
         type="button"
-        [disabled]="acao.ocupada() || envioFotos.ocupada()"
+        [disabled]="acao.ocupada() || leituraFotos.ocupada()"
         (click)="confirmarExclusao.abrir()"
       >
         Excluir rascunho

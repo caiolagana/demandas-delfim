@@ -107,7 +107,7 @@ Entregue, Cancelada e Arquivada são finais. Qualquer outra transição é recus
 - Registrar, enviar e entregar pedem confirmação, já que não há volta. Cancelar e arquivar abrem um diálogo com o campo **motivo**, obrigatório.
 - Cartão de rascunho: mostra o que já foi preenchido e quais campos faltam.
 - Cartão: protocolo, tipo, bairro, trecho da descrição, autor com rótulo do perfil, vereador, data de criação, dias na etapa e botão de localização, que abre o mapa. Sem miniatura: as fotos aparecem só no detalhe.
-- Filtros: tipo, bairro, vereador, período e texto. "Entregue", "Cancelada" e "Arquivada" mostram os últimos 90 dias por padrão.
+- Filtros: tipo, bairro, vereador, período e texto. "Entregue", "Cancelada" e "Arquivada" mostram os últimos 90 dias por padrão, com opção de ver um ano ou todas.
 
 **Dashboard**
 - Totais: abertas, em execução e entregues no período. Canceladas só para executivo e admin; arquivadas só para vereador e admin.
@@ -252,7 +252,7 @@ O pedido cita o SVG como referência de **cores**; o desenho da onça não entra
 | 0 (concluída) | Base: Angular, PWA, tema, layout, emuladores, Makefile | app instalável abre com o tema |
 | 1 (concluída) | Login, cadastro, recuperação, perfis, guards, primeiro admin | cada perfil vê só o seu menu e o admin vê todos |
 | 2 (concluída) | Rascunho com salvamento automático; criar, editar e detalhar demanda, com fotos e mapa; tipos e bairros iniciais | cidadão e vereador registram pelo celular, com localização e, se quiserem, fotos |
-| 3 | Fluxo, reclassificação de tipo pelo executivo, regras de transição com testes, board, protocolo, histórico | uma demanda vai de "Rascunho" a "Entregue", e outras a "Cancelada" e "Arquivada" com motivo |
+| 3 (concluída) | Fluxo, reclassificação de tipo pelo executivo, regras de transição com testes, board, protocolo, histórico | uma demanda vai de "Rascunho" a "Entregue", e outras a "Cancelada" e "Arquivada" com motivo |
 | 4 | Telas de admin: usuários, tipos, bairros | prefeitura opera sem o desenvolvedor |
 | 5 | Dashboard | indicadores conferem com os dados de teste |
 | 6 | Notificações, App Check, exclusão de conta, acessibilidade | pronto para o piloto |

@@ -9,7 +9,9 @@ import { Component, ElementRef, input, output, viewChild } from '@angular/core';
       <ng-content />
       <div class="acoes">
         <button class="botao botao-secundario" type="button" (click)="fechar()">Voltar</button>
-        <button class="botao" type="button" (click)="confirmar()">{{ acao() }}</button>
+        <button class="botao" type="button" [disabled]="!pronto()" (click)="confirmar()">
+          {{ acao() }}
+        </button>
       </div>
     </dialog>
   `,
@@ -39,6 +41,10 @@ import { Component, ElementRef, input, output, viewChild } from '@angular/core';
 export class Confirmar {
   readonly titulo = input.required<string>();
   readonly acao = input.required<string>();
+  /** Libera o botão de confirmação. */
+  readonly pronto = input(true);
+  /** Se true, quem usa fecha a janela com fechar(), por exemplo depois de gravar. */
+  readonly manterAberta = input(false);
   readonly confirmado = output<void>();
   private readonly janela = viewChild.required<ElementRef<HTMLDialogElement>>('janela');
 
@@ -46,12 +52,12 @@ export class Confirmar {
     this.janela().nativeElement.showModal();
   }
 
-  protected fechar(): void {
+  fechar(): void {
     this.janela().nativeElement.close();
   }
 
   protected confirmar(): void {
-    this.fechar();
+    if (!this.manterAberta()) this.fechar();
     this.confirmado.emit();
   }
 }

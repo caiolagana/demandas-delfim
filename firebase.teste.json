@@ -1,13 +1,43 @@
 {
-  "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
-  "storage": { "rules": "storage.rules" },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
   "emulators": {
     "singleProjectMode": false,
-    "auth": { "port": 9299 },
-    "firestore": { "port": 8280, "websocketPort": 9350 },
-    "storage": { "port": 9399 },
-    "hub": { "port": 4600 },
-    "logging": { "port": 4700 },
-    "ui": { "enabled": false }
+    "auth": {
+      "port": 9239
+    },
+    "firestore": {
+      "port": 8280,
+      "websocketPort": 9350
+    },
+    "storage": {
+      "port": 9399
+    },
+    "hub": {
+      "port": 4600
+    },
+    "logging": {
+      "port": 4700
+    },
+    "ui": {
+      "enabled": false
+    },
+    "functions": {
+      "port": 5101
+    },
+    "eventarc": {
+      "port": 9499
+    },
+    "tasks": {
+      "port": 9599
+    }
+  },
+  "functions": {
+    "source": "functions"
   }
 }

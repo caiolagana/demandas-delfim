@@ -93,3 +93,36 @@ export function podeEditar(d: Demanda, uid: string, perfil: Perfil): boolean {
 export function podeExcluir(d: Demanda, uid: string): boolean {
   return d.autorId === uid && (d.status === 'rascunho' || d.status === 'preparacao');
 }
+
+/** Quando a demanda entrou na etapa atual. */
+export function inicioDaEtapa(d: Demanda): Timestamp {
+  const datas: Record<Status, Timestamp | undefined> = {
+    rascunho: d.criadoEm,
+    preparacao: d.registradaEm,
+    enviada: d.enviadaEm,
+    recebida: d.recebidaEm,
+    execucao: d.inicioExecucaoEm,
+    entregue: d.entregueEm,
+    arquivada: d.arquivadaEm,
+    cancelada: d.canceladaEm,
+  };
+  return datas[d.status] ?? d.criadoEm;
+}
+
+export function tempoNaEtapa(d: Demanda, agora = Date.now()): string {
+  const dias = Math.floor((agora - inicioDaEtapa(d).toMillis()) / 86_400_000);
+  return dias < 1 ? 'há menos de 1 dia' : dias === 1 ? 'há 1 dia' : `há ${dias} dias`;
+}
+
+/** Documento demandas/{id}/historico/{evento}, escrito pelas Cloud Functions. */
+export interface Evento {
+  id: string;
+  acao: 'status' | 'tipo' | 'vereador' | 'edicao';
+  de?: string;
+  para?: string;
+  motivo?: string;
+  porId: string;
+  porNome: string;
+  porPerfil: Perfil;
+  em: Timestamp;
+}

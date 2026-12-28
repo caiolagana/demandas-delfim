@@ -1,0 +1,141 @@
+<h1>Board</h1>
+
+<details class="filtros" [open]="!celular()">
+  <summary>Filtros{{ filtrando() ? ' (ativos)' : '' }}</summary>
+  <div class="campos">
+    <label class="campo">
+      Buscar
+      <input
+        #texto
+        type="search"
+        placeholder="Descrição, autor ou protocolo"
+        [value]="filtros().texto"
+        (input)="mudarFiltro('texto', texto.value)"
+      />
+    </label>
+    <label class="campo">
+      Tipo
+      <select #tipo (change)="mudarFiltro('tipoId', tipo.value)">
+        <option value="" [selected]="!filtros().tipoId">Todos</option>
+        @for (t of listas.tipos(); track t.id) {
+          <option [value]="t.id" [selected]="filtros().tipoId === t.id">{{ t.nome }}</option>
+        }
+      </select>
+    </label>
+    <label class="campo">
+      Bairro
+      <select #bairro (change)="mudarFiltro('bairroId', bairro.value)">
+        <option value="" [selected]="!filtros().bairroId">Todos</option>
+        @for (b of listas.bairros(); track b.id) {
+          <option [value]="b.id" [selected]="filtros().bairroId === b.id">{{ b.nome }}</option>
+        }
+      </select>
+    </label>
+    <label class="campo">
+      Vereador
+      <select #vereador (change)="mudarFiltro('vereadorId', vereador.value)">
+        <option value="" [selected]="!filtros().vereadorId">Todos</option>
+        @for (v of listas.vereadores(); track v.id) {
+          <option [value]="v.id" [selected]="filtros().vereadorId === v.id">{{ v.nome }}</option>
+        }
+      </select>
+    </label>
+    <label class="campo">
+      Encerradas
+      <select #dias (change)="periodo.set(+dias.value)">
+        <option value="90" [selected]="periodo() === 90">Últimos 90 dias</option>
+        <option value="365" [selected]="periodo() === 365">Último ano</option>
+        <option value="0" [selected]="periodo() === 0">Todas</option>
+      </select>
+    </label>
+    @if (filtrando()) {
+      <button class="botao botao-secundario" type="button" (click)="limpar()">Limpar</button>
+    }
+  </div>
+</details>
+
+@if (celular()) {
+  <div class="abas" role="group" aria-label="Etapa">
+    @for (c of colunas(); track c.status) {
+      <button type="button" [attr.aria-pressed]="aba() === c.status" (click)="aba.set(c.status)">
+        {{ rotulo[c.status] }} ({{ c.itens.length }})
+      </button>
+    }
+  </div>
+}
+
+@if (carregando()) {
+  <p>Carregando…</p>
+}
+
+<div class="colunas" cdkDropListGroup cdkScrollable>
+  @for (c of visiveis(); track c.status) {
+    <section
+      cdkDropList
+      [cdkDropListData]="c.status"
+      [cdkDropListEnterPredicate]="podeEntrar"
+      cdkDropListSortingDisabled
+      (cdkDropListDropped)="soltar($event)"
+      [class.recolhida]="recolhida(c.status)"
+      [class.destino]="aceita(arrastada(), c.status)"
+      [style.--cor]="'var(--cor-status-' + c.status + ')'"
+      [attr.aria-label]="rotulo[c.status]"
+    >
+      @if (!celular()) {
+        <h2>
+          <button
+            type="button"
+            [attr.aria-expanded]="!recolhida(c.status)"
+            [attr.title]="recolhida(c.status) ? 'Expandir' : 'Recolher'"
+            (click)="alternar(c.status)"
+          >
+            <span>{{ rotulo[c.status] }}</span>
+            <span>{{ c.itens.length }}</span>
+          </button>
+        </h2>
+      }
+      @if (!recolhida(c.status)) {
+        <div class="cartoes">
+          @for (d of c.itens; track d.id) {
+            <app-cartao
+              cdkDrag
+              [cdkDragData]="d"
+              [cdkDragDisabled]="celular() || !acoes(d).length"
+              [cdkDragStartDelay]="{ touch: 250, mouse: 0 }"
+              (cdkDragStarted)="arrastada.set(d)"
+              (cdkDragEnded)="arrastada.set(null)"
+              [demanda]="d"
+              [acoes]="acoes(d)"
+              (mover)="abrirMover(d, $event)"
+              (verLocal)="verLocal(d)"
+            />
+          } @empty {
+            @if (!carregando()) {
+              <p class="vazia">
+                {{ filtrando() ? 'Nada com estes filtros.' : 'Nenhuma demanda.' }}
+              </p>
+            }
+          }
+        </div>
+      }
+    </section>
+  }
+</div>
+
+<app-mover />
+
+<dialog #janelaMapa class="janela-mapa" aria-label="Local da demanda" (close)="local.set(null)">
+  @if (local(); as p) {
+    <app-mapa [ponto]="p" />
+    <div class="acoes">
+      <a
+        class="botao botao-secundario"
+        [href]="'https://www.google.com/maps/search/?api=1&query=' + p.latitude + ',' + p.longitude"
+        target="_blank"
+        rel="noopener"
+        >Abrir no Google Maps</a
+      >
+      <button class="botao" type="button" (click)="janelaMapa.close()">Fechar</button>
+    </div>
+  }
+</dialog>

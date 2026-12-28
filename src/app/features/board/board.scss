@@ -1,0 +1,157 @@
+.filtros {
+  margin: 16px 0;
+
+  summary {
+    min-height: 44px;
+    font-weight: 600;
+    line-height: 44px;
+    cursor: pointer;
+  }
+
+  .campos {
+    display: grid;
+    gap: 12px;
+  }
+
+  .campo,
+  .botao {
+    font-size: 0.875rem;
+  }
+}
+
+.abas {
+  display: flex;
+  gap: 8px;
+  margin: 0 -16px 16px;
+  padding: 0 16px;
+  overflow-x: auto;
+
+  button {
+    flex: none;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--cor-borda);
+    border-radius: 22px;
+    background: var(--cor-superficie);
+    color: var(--cor-texto);
+    font: inherit;
+    font-size: 0.875rem;
+  }
+
+  [aria-pressed='true'] {
+    border-color: var(--cor-primaria);
+    background: var(--cor-primaria);
+    color: var(--cor-sobre-primaria);
+    font-weight: 600;
+  }
+}
+
+.cartoes {
+  display: grid;
+  gap: 8px;
+}
+
+.vazia {
+  margin: 8px 0;
+  color: var(--cor-texto-secundario);
+  font-size: 0.875rem;
+}
+
+.janela-mapa {
+  width: min(640px, calc(100vw - 32px));
+  padding: 16px;
+  border: 0;
+  border-radius: var(--raio);
+
+  &::backdrop {
+    background: rgb(0 0 0 / 50%);
+  }
+
+  .acoes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+  }
+}
+
+// Cartão enquanto é arrastado e o espaço que ele deixa.
+.cdk-drag-preview {
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+
+@media (min-width: 768px) {
+  .filtros {
+    summary {
+      display: none;
+    }
+
+    .campos {
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      align-items: end;
+    }
+  }
+
+  .colunas {
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    min-height: 60vh;
+    padding-bottom: 16px;
+    overflow-x: auto;
+  }
+
+  section {
+    flex: 0 0 272px;
+    padding: 0 8px 8px;
+    border: 2px solid transparent;
+    border-top: 4px solid var(--cor);
+    border-radius: var(--raio);
+    background: color-mix(in srgb, var(--cor-borda) 50%, var(--cor-fundo));
+
+    h2 {
+      margin: 0;
+      font-size: 0.9375rem;
+
+      button {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        min-height: 44px;
+        padding: 0 4px;
+        border: 0;
+        background: none;
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+    }
+
+    &.recolhida {
+      flex-basis: 52px;
+      padding: 0;
+
+      h2 button {
+        justify-content: flex-start;
+        padding: 12px 0;
+        writing-mode: vertical-rl;
+      }
+    }
+
+    &.destino {
+      border-color: var(--cor);
+      border-style: dashed;
+    }
+  }
+
+  .cartoes .cdk-drag:not(.cdk-drag-disabled) {
+    cursor: grab;
+  }
+}

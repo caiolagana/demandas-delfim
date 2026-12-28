@@ -1,4 +1,4 @@
-import { GeoPoint } from 'firebase/firestore';
+import { GeoPoint, Timestamp } from 'firebase/firestore';
 import {
   Conteudo,
   Demanda,
@@ -7,6 +7,7 @@ import {
   faltaParaRascunho,
   podeEditar,
   podeExcluir,
+  tempoNaEtapa,
 } from './demanda';
 
 const completo: Conteudo = {
@@ -77,4 +78,16 @@ describe('podeExcluir', () => {
     expect(podeExcluir(d('preparacao'), 'vera')).toBe(false);
     expect(podeExcluir(d('enviada'), 'ana')).toBe(false);
   });
+});
+
+it('tempoNaEtapa conta a partir da etapa atual', () => {
+  const dia = 86_400_000;
+  const d = {
+    status: 'recebida',
+    criadoEm: Timestamp.fromMillis(0),
+    recebidaEm: Timestamp.fromMillis(10 * dia),
+  } as Demanda;
+  expect(tempoNaEtapa(d, 10.5 * dia)).toBe('há menos de 1 dia');
+  expect(tempoNaEtapa(d, 11 * dia)).toBe('há 1 dia');
+  expect(tempoNaEtapa(d, 15 * dia)).toBe('há 5 dias');
 });

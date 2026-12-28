@@ -57,5 +57,21 @@ ol {
 
 .acoes {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+details {
+  margin-top: 24px;
+
+  ol {
+    font-size: 0.875rem;
+  }
+}
+
+summary {
+  min-height: 44px;
+  font-weight: 600;
+  line-height: 44px;
+  cursor: pointer;
 }

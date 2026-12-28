@@ -17,10 +17,25 @@
     <dd>{{ d.vereadorNome || 'Não informado' }}</dd>
   </dl>
 
-  @if (editavel() || excluivel()) {
+  @if (editavel() || excluivel() || movimentos().length || mudaTipo()) {
     <div class="acoes">
+      @for (t of movimentos(); track t.para) {
+        <button
+          class="botao"
+          [class.botao-secundario]="!!t.motivo"
+          type="button"
+          (click)="mover.abrir(d, t)"
+        >
+          {{ t.acao }}
+        </button>
+      }
+      @if (mudaTipo()) {
+        <button class="botao botao-secundario" type="button" (click)="mover.abrir(d, null)">
+          Mudar tipo
+        </button>
+      }
       @if (editavel()) {
-        <a class="botao" [routerLink]="['/demandas', d.id, 'editar']">Editar</a>
+        <a class="botao botao-secundario" [routerLink]="['/demandas', d.id, 'editar']">Editar</a>
       }
       @if (excluivel()) {
         <button
@@ -37,6 +52,7 @@
       <p class="erro" role="alert">{{ erro }}</p>
     }
   }
+  <app-mover #mover />
   <app-confirmar
     #confirmarExclusao
     titulo="Excluir demanda?"
@@ -75,6 +91,21 @@
       </li>
     }
   </ol>
+
+  @if (historico().length) {
+    <details>
+      <summary>Histórico completo ({{ historico().length }})</summary>
+      <ol>
+        @for (e of historico(); track e.id) {
+          <li>
+            {{ e.em.toDate() | date: 'dd/MM/yyyy HH:mm' }} · <strong>{{ e.porNome }}</strong> ({{
+              rotuloPerfil[e.porPerfil]
+            }}) {{ texto(e) }}
+          </li>
+        }
+      </ol>
+    </details>
+  }
 } @else if (demanda() === null && !exclusao.ocupada()) {
   <h1>Demanda não encontrada</h1>
   <p>Ela não existe ou não está visível para o seu perfil.</p>

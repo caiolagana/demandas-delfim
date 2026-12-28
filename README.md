@@ -9,7 +9,7 @@ Requer `nvm` (Node 24, fixado em `.nvmrc`) e Java 21+ para os emuladores.
 ```bash
 nvm install       # só na primeira vez
 make install
-make emulators    # terminal 1: Auth, Firestore e Storage locais; painel em http://localhost:4000
+make emulators    # terminal 1: Auth, Firestore, Storage e Functions locais; painel em http://localhost:4000
 make start        # terminal 2: http://localhost:4200
 make usuarios-teste   # uma conta de cada perfil: cidadao@teste.com, ..., senha teste1234
 ```
@@ -24,6 +24,7 @@ Os dados dos emuladores ficam em `dados-emulador/`, salvos ao encerrar com Ctrl+
 | `make dados-iniciais` | cria tipos e bairros que faltam; aceita `PRODUCAO=1`. `make usuarios-teste` já faz isto |
 | `make test` | testes do app |
 | `make test-rules` | testes das Security Rules, em portas próprias (`firebase.teste.json`) |
+| `make test-functions` | testes do protocolo e do histórico, nas mesmas portas de teste |
 | `make build` | build de produção, com service worker |
 | `make deploy` | testa, compila e publica; bloqueado até haver um projeto Firebase real |
 

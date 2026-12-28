@@ -164,14 +164,69 @@ service cloud.firestore {
               && alterou(camposDeConteudo().concat(['vereadorId', 'vereadorNome']))
               && vereadorConfere(request.resource.data));
       }
+
+      // ---------- fluxo: mantenha igual a TRANSICOES em src/app/core/fluxo.ts
+      function vereadorDaDemanda() {
+        return perfil() == 'admin' || perfil() == 'vereador' && resource.data.vereadorId == uid();
+      }
+      function executivo() {
+        return perfil() in ['executivo', 'admin'];
+      }
+      function move(para, data, outros) {
+        return request.resource.data.status == para
+          && request.resource.data[data] == request.time
+          && alterou(['status', data, 'atualizadoEm', 'atualizadoPor'].concat(outros));
+      }
+      function motivoValido(m) {
+        return m is string && m.trim().size() > 0 && m.size() <= 500;
+      }
+      function tipoValido() {
+        return request.resource.data.tipoId == resource.data.tipoId
+          || get(/databases/$(database)/documents/tipos/$(request.resource.data.tipoId)).data.ativo;
+      }
+      function envia() {
+        return vereadorDaDemanda() && move('enviada', 'enviadaEm', []);
+      }
+      function arquiva() {
+        return vereadorDaDemanda() && move('arquivada', 'arquivadaEm', ['motivoArquivamento'])
+          && motivoValido(request.resource.data.motivoArquivamento);
+      }
+      function recebe() {
+        return executivo() && resource.data.status == 'enviada'
+          && move('recebida', 'recebidaEm', ['tipoId']) && tipoValido();
+      }
+      function executa() {
+        return executivo() && resource.data.status == 'recebida' && move('execucao', 'inicioExecucaoEm', []);
+      }
+      function entrega() {
+        return executivo() && resource.data.status == 'execucao' && move('entregue', 'entregueEm', []);
+      }
+      function cancela() {
+        return executivo() && move('cancelada', 'canceladaEm', ['motivoCancelamento'])
+          && motivoValido(request.resource.data.motivoCancelamento);
+      }
+      function mudaTipo() {
+        return executivo() && resource.data.status in ['enviada', 'recebida']
+          && alterou(['tipoId', 'atualizadoEm', 'atualizadoPor']) && tipoValido();
+      }
+
       allow update: if autenticado() && perfil() != ''
         && carimbada(request.resource.data)
         && formatoValido(request.resource.data)
-        && (salvaRascunho() || registra() || editaEmPreparacao());
+        && (salvaRascunho() || registra() || editaEmPreparacao()
+          || resource.data.status == 'preparacao' && (envia() || arquiva())
+          || resource.data.status in ['enviada', 'recebida', 'execucao'] && (
+            recebe() || executa() || entrega() || cancela() || mudaTipo()));
 
       // Só o autor exclui, e só até o envio. Nem o vereador associado nem o admin.
       allow delete: if autenticado() && perfil() != ''
         && resource.data.status in ['rascunho', 'preparacao'] && resource.data.autorId == uid();
+
+      // Escrito só pelas Cloud Functions.
+      match /historico/{evento} {
+        allow read: if autenticado()
+          && visivel(get(/databases/$(database)/documents/demandas/$(id)).data);
+      }
     }
 
     // O que não tem regra acima é negado.

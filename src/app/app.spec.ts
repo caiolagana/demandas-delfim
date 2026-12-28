@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideServiceWorker } from '@angular/service-worker';
+import { of } from 'rxjs';
 import { routes } from './app.routes';
 import { Conta } from './core/conta';
 import { Demandas } from './core/demandas';
@@ -23,7 +24,7 @@ describe('acesso às rotas', () => {
         provideRouter(routes, withComponentInputBinding()),
         provideServiceWorker('', { enabled: false }),
         { provide: Conta, useValue: {} },
-        { provide: Demandas, useValue: { ler: async () => null } },
+        { provide: Demandas, useValue: { ler: async () => null, board: () => of([]) } },
         { provide: Listas, useValue: { tipos: () => [], bairros: () => [], vereadores: () => [] } },
         {
           provide: Sessao,

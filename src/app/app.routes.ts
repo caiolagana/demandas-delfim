@@ -15,8 +15,7 @@ export const routes: Routes = [
       {
         path: 'board',
         title: 'Board',
-        loadComponent: emConstrucao,
-        data: { titulo: 'Board', etapa: 3 },
+        loadComponent: () => import('./features/board/board').then((m) => m.Board),
       },
       {
         path: 'minhas-demandas',

@@ -9,6 +9,7 @@ import {
   getDoc,
   onSnapshot,
   orderBy,
+  QueryConstraint,
   query,
   serverTimestamp,
   setDoc,
@@ -16,10 +17,11 @@ import {
   where,
 } from 'firebase/firestore';
 import { deleteObject, getBlob, ref, uploadBytes } from 'firebase/storage';
-import { Observable } from 'rxjs';
+import { Observable, combineLatest, map } from 'rxjs';
 import { Conta } from './conta';
-import { Conteudo, Demanda, Foto } from './demanda';
+import { Conteudo, Demanda, Evento, Foto } from './demanda';
 import { ErroApp } from './erros';
+import { Transicao } from './fluxo';
 import { Sessao } from './sessao';
 
 const ESTIMADO = { serverTimestamps: 'estimate' } as const;
@@ -33,16 +35,51 @@ export class Demandas {
   private readonly conta = inject(Conta);
 
   minhas(): Observable<Demanda[]> {
-    const consulta = query(
-      collection(this.firestore, 'demandas'),
-      where('autorId', '==', this.eu().uid),
-      orderBy('atualizadoEm', 'desc'),
+    return this.lista(where('autorId', '==', this.eu().uid), orderBy('atualizadoEm', 'desc'));
+  }
+
+  /**
+   * Tudo o que o usuário pode ver no board. As encerradas vêm a partir de `desde`. São várias
+   * consultas porque as regras recusam qualquer uma que possa trazer algo proibido.
+   */
+  board(desde: Date): Observable<Demanda[]> {
+    const { uid, usuario } = this.eu();
+    const { perfil } = usuario;
+    const status = (s: string) => where('status', '==', s);
+    const minhas = where('autorId', '==', uid);
+    const consultas = [
+      this.lista(where('status', 'in', ['preparacao', 'enviada', 'recebida', 'execucao'])),
+      this.lista(status('entregue'), where('entregueEm', '>=', desde)),
+    ];
+    if (perfil !== 'executivo') consultas.push(this.lista(status('rascunho'), minhas));
+    if (perfil === 'vereador' || perfil === 'admin') {
+      consultas.push(this.lista(status('arquivada'), where('arquivadaEm', '>=', desde)));
+    } else if (perfil === 'cidadao') {
+      consultas.push(this.lista(status('arquivada'), minhas));
+    }
+    if (perfil === 'executivo' || perfil === 'admin') {
+      consultas.push(this.lista(status('cancelada'), where('canceladaEm', '>=', desde)));
+    } else {
+      consultas.push(this.lista(status('cancelada'), minhas));
+    }
+    if (perfil === 'vereador') {
+      consultas.push(this.lista(status('cancelada'), where('vereadorId', '==', uid)));
+    }
+    // Uma demanda pode vir em mais de uma consulta.
+    return combineLatest(consultas).pipe(
+      map((listas) => [...new Map(listas.flat().map((d) => [d.id, d])).values()]),
     );
+  }
+
+  historico(id: string): Observable<Evento[]> {
     return new Observable((o) =>
       onSnapshot(
-        consulta,
-        (s) => o.next(s.docs.map((d) => ({ id: d.id, ...d.data(ESTIMADO) }) as Demanda)),
-        (e) => o.error(e),
+        query(collection(this.ref(id), 'historico'), orderBy('em', 'desc')),
+        (s) => o.next(s.docs.map((d) => ({ id: d.id, ...d.data() }) as Evento)),
+        (e) => {
+          console.warn('[historico]', e);
+          o.next([]);
+        },
       ),
     );
   }
@@ -98,6 +135,26 @@ export class Demandas {
     });
   }
 
+  async mover(
+    id: string,
+    t: Transicao,
+    extra: { motivo?: string; tipoId?: string } = {},
+  ): Promise<void> {
+    if (!navigator.onLine) throw new ErroApp('app/sem-conexao');
+    await updateDoc(this.ref(id), {
+      status: t.para,
+      [t.data]: serverTimestamp(),
+      ...(t.motivo && { [t.motivo]: extra.motivo?.trim() }),
+      ...(extra.tipoId && { tipoId: extra.tipoId }),
+      ...this.carimbo(),
+    });
+  }
+
+  async mudarTipo(id: string, tipoId: string): Promise<void> {
+    if (!navigator.onLine) throw new ErroApp('app/sem-conexao');
+    await updateDoc(this.ref(id), { tipoId, ...this.carimbo() });
+  }
+
   async excluir(d: Demanda): Promise<void> {
     if (!navigator.onLine) throw new ErroApp('app/sem-conexao');
     // As fotos primeiro: sem a demanda, as regras não deixariam mais apagá-las.
@@ -125,6 +182,16 @@ export class Demandas {
 
   baixarFoto(caminho: string): Promise<Blob> {
     return getBlob(ref(this.storage, caminho));
+  }
+
+  private lista(...filtros: QueryConstraint[]): Observable<Demanda[]> {
+    return new Observable((o) =>
+      onSnapshot(
+        query(collection(this.firestore, 'demandas'), ...filtros),
+        (s) => o.next(s.docs.map((d) => ({ id: d.id, ...d.data(ESTIMADO) }) as Demanda)),
+        (e) => o.error(e),
+      ),
+    );
   }
 
   private ref(id: string) {

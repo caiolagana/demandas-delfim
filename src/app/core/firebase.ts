@@ -17,6 +17,7 @@ export function provideFirebase(): EnvironmentProviders {
     provideFirebaseApp(() => initializeApp(environment.firebase)),
     provideAuth(() => {
       const auth = getAuth();
+      auth.languageCode = 'pt-BR';
       if (environment.usarEmuladores) {
         connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
       }

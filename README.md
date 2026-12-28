@@ -11,14 +11,18 @@ nvm install       # só na primeira vez
 make install
 make emulators    # terminal 1: Auth, Firestore e Storage locais; painel em http://localhost:4000
 make start        # terminal 2: http://localhost:4200
+make usuarios-teste   # uma conta de cada perfil: cidadao@teste.com, ..., senha teste1234
 ```
+
+E-mails de verificação e de senha não são enviados pelos emuladores: o link aparece no terminal 1.
 
 Os dados dos emuladores ficam em `dados-emulador/`, salvos ao encerrar com Ctrl+C.
 
 | Comando | O que faz |
 |---|---|
+| `make perfil EMAIL=... PERFIL=admin` | muda o perfil de uma conta já cadastrada; use com `PRODUCAO=1` para criar o primeiro admin real |
 | `make test` | testes do app |
-| `make test-rules` | testes das Security Rules (com `make emulators` parado) |
+| `make test-rules` | testes das Security Rules, em portas próprias (`firebase.teste.json`) |
 | `make build` | build de produção, com service worker |
 | `make deploy` | testa, compila e publica; bloqueado até haver um projeto Firebase real |
 

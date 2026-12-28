@@ -1,9 +1,51 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Nada é liberado por padrão. Cada coleção ganha sua regra, com testes, na etapa que a cria.
-    match /{document=**} {
-      allow read, write: if false;
+    function autenticado() {
+      return request.auth != null;
     }
+    function eu() {
+      return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
+    }
+    function ehAdmin() {
+      return autenticado() && eu().ativo && eu().perfil == 'admin';
+    }
+
+    match /usuarios/{uid} {
+      function dono() {
+        return autenticado() && request.auth.uid == uid;
+      }
+      function dadosPessoaisValidos(d) {
+        return d.nome is string && d.nome.size() > 0 && d.nome.size() <= 100
+          && d.telefone is string && d.telefone.matches('^[0-9]{10,11}$');
+      }
+      function alterou(campos) {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+      }
+
+      // O dono lê mesmo desativado, para o app poder explicar a situação.
+      allow get: if dono() || ehAdmin();
+      allow list: if ehAdmin();
+
+      // Todo cadastro nasce cidadão.
+      allow create: if dono()
+        && request.resource.data.keys().hasOnly(
+          ['nome', 'email', 'telefone', 'perfil', 'ativo', 'aceiteTermosEm', 'criadoEm'])
+        && dadosPessoaisValidos(request.resource.data)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.perfil == 'cidadao'
+        && request.resource.data.ativo == true
+        && request.resource.data.aceiteTermosEm == request.time
+        && request.resource.data.criadoEm == request.time;
+
+      allow update: if dono() && resource.data.ativo && alterou(['nome', 'telefone'])
+          && dadosPessoaisValidos(request.resource.data)
+        // Um admin não altera o próprio perfil: assim sempre resta ao menos um.
+        || ehAdmin() && !dono() && alterou(['perfil', 'ativo'])
+          && request.resource.data.perfil in ['cidadao', 'vereador', 'executivo', 'admin']
+          && request.resource.data.ativo is bool;
+    }
+
+    // O que não tem regra acima é negado.
   }
 }

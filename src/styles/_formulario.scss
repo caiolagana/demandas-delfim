@@ -1,0 +1,51 @@
+form {
+  display: grid;
+  gap: 16px;
+}
+
+.campo {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+
+  input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--cor-texto-secundario);
+    border-radius: var(--raio);
+    background: var(--cor-superficie);
+    color: var(--cor-texto);
+    font: inherit;
+    font-weight: 400;
+  }
+
+  input.ng-invalid.ng-touched {
+    border-color: var(--cor-erro);
+  }
+}
+
+.marcar {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 2px 0 0;
+    accent-color: var(--cor-texto);
+  }
+}
+
+.erro {
+  margin: 4px 0 0;
+  color: var(--cor-erro);
+  font-size: 0.875rem;
+}
+
+.sucesso {
+  margin: 0;
+  color: var(--cor-sucesso);
+}

@@ -8,13 +8,13 @@ Planejamento do PWA. Itens marcados com **[proposta]** não estavam no pedido or
 |---|---|---|
 | Cidadão | Autocadastro | Vê as demandas em andamento e entregues, cria as suas e as edita em "Rascunho" e "Em preparação" |
 | Vereador | Promovido por um admin | Cria e edita as suas demandas, tria as dos cidadãos, envia à prefeitura ou arquiva |
-| Executivo | Promovido por um admin | Recebe, cancela, reclassifica o tipo, cria novos tipos, executa e entrega |
+| Executivo | Promovido por um admin | Recebe, cancela, reclassifica o tipo, executa e entrega |
 | Admin | Primeiro via script, demais pelo app | Tudo o que os outros três fazem, em qualquer demanda, e ainda gerencia usuários, tipos e bairros |
 
 - Todo cadastro público nasce como **cidadão**. Ninguém escolhe o próprio perfil, senão qualquer pessoa se declararia executivo.
 - Admin é um quarto valor de `perfil`, que soma os poderes dos demais. Onde este plano diz "vereador associado" ou "executivo", o admin também pode. A exceção é o rascunho alheio, que nem o admin vê.
 - O admin não ignora o fluxo: ele executa qualquer transição da tabela abaixo, mas não cria outras, como reabrir uma demanda entregue.
-- O último admin não pode ser rebaixado nem desativado, para o sistema não ficar sem gestor **[proposta]**.
+- Um admin não muda o próprio perfil nem se desativa; só outro admin faz isso. Assim sempre resta ao menos um **[proposta]**.
 
 ## 2. Fluxo da demanda
 
@@ -49,12 +49,12 @@ Entregue, Cancelada e Arquivada são finais. Qualquer outra transição é recus
 **Edição**
 - Rascunho: só o autor edita, e pode excluir. É o único status que permite exclusão.
 - Em preparação: o autor edita. O vereador associado, como coautor, também edita a demanda do cidadão. Os campos obrigatórios não podem ser esvaziados, e a demanda não volta a rascunho.
-- De "Enviada" em diante, e em "Arquivada": descrição, bairro, localização e fotos ficam congelados. O executivo pode mudar apenas o **tipo**, em Enviada, Recebida ou Em execução.
+- De "Enviada" em diante, e em "Arquivada": descrição, bairro, localização e fotos ficam congelados. O executivo pode mudar apenas o **tipo**, em Enviada ou Recebida. A partir de "Em execução", o tipo também congela.
 
 **Tipo da demanda**
 - Existe um tipo fixo **"Outro"**, para quando nenhum dos cadastrados serve. Ele não pode ser desativado e aparece sempre por último na lista.
 - A janela de "Receber" mostra o tipo atual, e o executivo confirma ou troca ali mesmo. Se for "Outro", o app sugere reclassificar, sem obrigar.
-- No mesmo seletor, o executivo pode **criar um tipo novo** e já atribuí-lo. O app avisa se já houver um com o mesmo nome. Renomear, ordenar e desativar continuam sendo do admin.
+- **Só o admin cria tipos**, assim como renomeia, ordena e desativa. Quando ele cria um tipo novo, o executivo já pode atribuí-lo às demandas em Enviada ou Recebida.
 
 **Vereador associado**
 - Demanda de vereador: é o próprio autor.
@@ -85,7 +85,8 @@ Entregue, Cancelada e Arquivada são finais. Qualquer outra transição é recus
 | Rota | Tela | Acesso |
 |---|---|---|
 | `/entrar` | Login: e-mail e senha, ou Google | público |
-| `/cadastro` | Nome, e-mail, telefone, bairro, senha, aceite dos termos | público |
+| `/cadastro` | Nome, e-mail, telefone, senha, aceite dos termos | público |
+| `/completar-cadastro` | Dados que faltam no primeiro acesso com Google | conta sem cadastro |
 | `/recuperar-senha` | Envio do link de redefinição | público |
 | `/privacidade` | Termos de uso e política de privacidade (LGPD) | público |
 | `/board` | Board por status, com as colunas visíveis ao perfil | autenticado (cidadão: só leitura) |
@@ -117,7 +118,7 @@ Entregue, Cancelada e Arquivada são finais. Qualquer outra transição é recus
 
 ```
 usuarios/{uid}
-  nome, email, telefone, bairroId
+  nome, email, telefone
   perfil: 'cidadao' | 'vereador' | 'executivo' | 'admin'
   ativo: boolean
   aceiteTermosEm, criadoEm
@@ -232,6 +233,7 @@ O pedido cita o SVG como referência de **cores**; o desenho da onça não entra
 - Regras negam tudo por padrão, e cada transição permitida e proibida tem teste.
 - No cadastro, a regra só aceita `perfil == 'cidadao'`. Depois, só um admin altera esse campo.
 - E-mail verificado é exigido para criar demanda, e o App Check reduz abuso automatizado.
+- Ao sair, o cache local é apagado, pois o aparelho pode ser compartilhado.
 - Fotos são comprimidas no aparelho (cerca de 1600 px), o que também **remove o GPS** embutido. A localização da demanda é só a que a pessoa confirma no mapa. O Storage aceita só imagem, até 2 MB.
 - Como todos veem as demandas já em "Em preparação", nome, texto, fotos e localização aparecem **antes de qualquer triagem**. O formulário e os termos avisam que isso é visível aos demais usuários e pedem para não incluir rostos, placas ou dados pessoais.
 - LGPD: aceite dos termos, coleta mínima e exclusão de conta. Na exclusão, os rascunhos são apagados e as demandas registradas são mantidas com o autor anonimizado. O texto jurídico deve ser validado pela prefeitura.
@@ -247,9 +249,9 @@ O pedido cita o SVG como referência de **cores**; o desenho da onça não entra
 | # | Entrega | Pronto quando |
 |---|---|---|
 | 0 (concluída) | Base: Angular, PWA, tema, layout, emuladores, Makefile | app instalável abre com o tema |
-| 1 | Login, cadastro, recuperação, perfis, guards, primeiro admin | cada perfil vê só o seu menu e o admin vê todos |
+| 1 (concluída) | Login, cadastro, recuperação, perfis, guards, primeiro admin | cada perfil vê só o seu menu e o admin vê todos |
 | 2 | Rascunho com salvamento automático; criar, editar e detalhar demanda, com fotos e mapa; tipos e bairros iniciais | cidadão e vereador registram pelo celular, com localização e, se quiserem, fotos |
-| 3 | Fluxo, reclassificação e criação de tipo pelo executivo, regras de transição com testes, board, protocolo, histórico | uma demanda vai de "Rascunho" a "Entregue", e outras a "Cancelada" e "Arquivada" com motivo |
+| 3 | Fluxo, reclassificação de tipo pelo executivo, regras de transição com testes, board, protocolo, histórico | uma demanda vai de "Rascunho" a "Entregue", e outras a "Cancelada" e "Arquivada" com motivo |
 | 4 | Telas de admin: usuários, tipos, bairros | prefeitura opera sem o desenvolvedor |
 | 5 | Dashboard | indicadores conferem com os dados de teste |
 | 6 | Notificações, App Check, exclusão de conta, acessibilidade | pronto para o piloto |
@@ -268,7 +270,8 @@ As regras de acesso de cada coleção entram junto com ela, não no fim. Sugiro 
 | Vereador associado | Escolhido pelo cidadão, atua como coautor a partir do registro |
 | Campos obrigatórios | Todos, exceto fotos |
 | Fotos | Só no detalhe, nunca no board |
-| Tipo "Outro" | Sempre disponível; o executivo reclassifica e pode criar tipos |
+| Tipo "Outro" | Sempre disponível para cidadão e vereador |
+| Mudança de tipo | Pelo executivo, só em Enviada ou Recebida; só o admin cria tipos |
 | Rascunho | Demanda incompleta, visível só ao autor |
 | Edição pelo cidadão | Só a sua, em "Rascunho" e "Em preparação" |
 | Nome do autor | Visível a todos, com o rótulo do perfil |

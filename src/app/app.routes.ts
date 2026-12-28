@@ -1,12 +1,15 @@
 import { Routes } from '@angular/router';
+import { exigeConta, exigeEstado } from './core/guards';
 import { Layout } from './layout/layout';
 
 const emConstrucao = () => import('./shared/em-construcao').then((m) => m.EmConstrucao);
+const cadastro = () => import('./features/acesso/cadastro').then((m) => m.Cadastro);
 
 export const routes: Routes = [
   {
     path: '',
     component: Layout,
+    canActivate: [exigeConta()],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'board' },
       {
@@ -18,26 +21,76 @@ export const routes: Routes = [
       {
         path: 'minhas-demandas',
         title: 'Minhas demandas',
+        canActivate: [exigeConta('cidadao', 'vereador', 'admin')],
         loadComponent: emConstrucao,
         data: { titulo: 'Minhas demandas', etapa: 2 },
       },
       {
         path: 'demandas/nova',
         title: 'Nova demanda',
+        canActivate: [exigeConta('cidadao', 'vereador', 'admin')],
         loadComponent: emConstrucao,
         data: { titulo: 'Nova demanda', etapa: 2 },
       },
       {
         path: 'dashboard',
         title: 'Dashboard',
+        canActivate: [exigeConta('vereador', 'executivo', 'admin')],
         loadComponent: emConstrucao,
         data: { titulo: 'Dashboard', etapa: 5 },
       },
       {
+        path: 'admin',
+        title: 'Administração',
+        canActivate: [exigeConta('admin')],
+        loadComponent: emConstrucao,
+        data: { titulo: 'Administração', etapa: 4 },
+      },
+      {
         path: 'perfil',
         title: 'Perfil',
-        loadComponent: emConstrucao,
-        data: { titulo: 'Perfil', etapa: 1 },
+        loadComponent: () => import('./features/perfil/perfil').then((m) => m.TelaPerfil),
+      },
+    ],
+  },
+  {
+    path: '',
+    loadComponent: () => import('./features/acesso/moldura').then((m) => m.MolduraAcesso),
+    children: [
+      {
+        path: 'entrar',
+        title: 'Entrar',
+        canActivate: [exigeEstado('visitante')],
+        loadComponent: () => import('./features/acesso/entrar').then((m) => m.Entrar),
+      },
+      {
+        path: 'cadastro',
+        title: 'Criar conta',
+        canActivate: [exigeEstado('visitante')],
+        loadComponent: cadastro,
+      },
+      {
+        path: 'completar-cadastro',
+        title: 'Completar cadastro',
+        canActivate: [exigeEstado('sem-cadastro')],
+        loadComponent: cadastro,
+      },
+      {
+        path: 'recuperar-senha',
+        title: 'Recuperar senha',
+        loadComponent: () =>
+          import('./features/acesso/recuperar-senha').then((m) => m.RecuperarSenha),
+      },
+      {
+        path: 'acesso-desativado',
+        title: 'Acesso desativado',
+        canActivate: [exigeEstado('desativado')],
+        loadComponent: () => import('./features/acesso/desativado').then((m) => m.Desativado),
+      },
+      {
+        path: 'privacidade',
+        title: 'Termos e privacidade',
+        loadComponent: () => import('./features/acesso/privacidade').then((m) => m.Privacidade),
       },
     ],
   },

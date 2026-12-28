@@ -25,6 +25,10 @@ const MENSAGENS: Record<string, string> = {
   'app/email-nao-verificado':
     'Confirme seu e-mail antes de registrar. O link foi enviado no cadastro; você pode reenviá-lo no Perfil.',
   'app/foto-invalida': 'Não foi possível ler esta imagem. Tente outra, em JPG ou PNG.',
+  'functions/unauthenticated': 'Por segurança, saia, entre de novo e repita a operação.',
+  'functions/failed-precondition':
+    'Você é o único admin ativo. Torne outra pessoa admin antes de excluir a sua conta.',
+  'auth/user-mismatch': 'Escolha a mesma conta do Google com que você entrou.',
   unavailable: 'Sem conexão. Verifique a internet e tente de novo.',
 };
 

@@ -1,9 +1,12 @@
-import { DOCUMENT, Injectable, inject } from '@angular/core';
+import { DOCUMENT, Injectable, inject, signal } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
 import { Firestore } from '@angular/fire/firestore';
 import {
+  EmailAuthProvider,
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -19,6 +22,9 @@ import {
   updateDoc,
   waitForPendingWrites,
 } from 'firebase/firestore';
+import { environment } from '../../environments/environment';
+import { ErroApp } from './erros';
+import { Notificacoes } from './notificacoes';
 
 export interface DadosPessoais {
   nome: string;
@@ -33,6 +39,10 @@ export class Conta {
   private readonly auth = inject(Auth);
   private readonly firestore = inject(Firestore);
   private readonly document = inject(DOCUMENT);
+  private readonly notificacoes = inject(Notificacoes);
+
+  /** Exclusão em curso: o cadastro some antes da conta, e a tela não deve reagir a isso. */
+  readonly excluindo = signal(false);
 
   async entrar(email: string, senha: string): Promise<void> {
     await signInWithEmailAndPassword(this.auth, email.trim(), senha);
@@ -108,7 +118,44 @@ export class Conta {
     ) {
       return;
     }
+    await this.notificacoes.desligar();
+    await this.encerrar();
+  }
+
+  /** Conta criada com senha, e não só com o Google. */
+  temSenha(): boolean {
+    return this.contaAtual().providerData.some((p) => p.providerId === 'password');
+  }
+
+  /** Confirma a identidade e exclui a conta. O trabalho é feito no servidor. */
+  async excluir(senha: string): Promise<void> {
+    if (!navigator.onLine) throw new ErroApp('app/sem-conexao');
+    const conta = this.contaAtual();
+    if (this.temSenha()) {
+      await reauthenticateWithCredential(conta, EmailAuthProvider.credential(conta.email!, senha));
+    } else {
+      await reauthenticateWithPopup(conta, new GoogleAuthProvider());
+    }
+    // Carregado só aqui: quase ninguém usa.
+    const { connectFunctionsEmulator, getFunctions, httpsCallable } =
+      await import('firebase/functions');
+    const functions = getFunctions(this.auth.app, 'southamerica-east1');
+    if (environment.usarEmuladores) connectFunctionsEmulator(functions, '127.0.0.1', 5001);
+    this.excluindo.set(true);
+    try {
+      await httpsCallable(functions, 'excluirConta')();
+    } catch (e) {
+      this.excluindo.set(false);
+      throw e;
+    }
+    await this.notificacoes.desligar();
+    await this.encerrar();
+  }
+
+  private async encerrar(): Promise<void> {
     await signOut(this.auth);
+    // Libera a ida à tela de entrada, que fecha as consultas abertas antes do banco local.
+    this.excluindo.set(false);
     try {
       await terminate(this.firestore);
       await clearIndexedDbPersistence(this.firestore);

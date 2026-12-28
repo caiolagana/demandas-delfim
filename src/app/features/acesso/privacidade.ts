@@ -20,7 +20,10 @@ import { Component } from '@angular/core';
     <h2>Dados que guardamos</h2>
     <p>
       Nome, e-mail, telefone, data do aceite destes termos e as demandas que você registrar. Eles
-      são usados para identificar o autor, tratar a demanda e avisar sobre o andamento.
+      são usados para identificar o autor, tratar a demanda e avisar sobre o andamento. Se você
+      ativar as notificações, guardamos também um código do seu aparelho, apagado quando você as
+      desativa ou sai. O app usa serviços do Google para funcionar e para se proteger de acessos
+      automatizados.
     </p>
     <h2>Seus cuidados</h2>
     <p>
@@ -29,8 +32,10 @@ import { Component } from '@angular/core';
     </p>
     <h2>Seus direitos</h2>
     <p>
-      Você pode corrigir seus dados na tela de perfil. Para acessar ou excluir seus dados, procure a
-      prefeitura. As demandas registradas podem ser mantidas sem o seu nome.
+      Na tela de perfil, você pode corrigir seus dados e excluir sua conta. Na exclusão, seus dados
+      e rascunhos são apagados, e as demandas registradas continuam no sistema sem o seu nome. O
+      nome de vereadores e servidores é mantido no que fizeram no exercício do cargo. Para outras
+      solicitações, procure a prefeitura.
     </p>
   `,
   styles: `

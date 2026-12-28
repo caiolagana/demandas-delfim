@@ -5,10 +5,12 @@ import { Conta } from '../../core/conta';
 import { Sessao } from '../../core/sessao';
 import { ROTULO_PERFIL } from '../../core/usuario';
 import { Acao, ErroCampo, validarNome, validarTelefone } from '../../shared/formulario';
+import { AvisosNoAparelho } from './avisos-no-aparelho';
+import { ExcluirConta } from './excluir-conta';
 
 @Component({
   selector: 'app-perfil',
-  imports: [ReactiveFormsModule, RouterLink, ErroCampo],
+  imports: [ReactiveFormsModule, RouterLink, ErroCampo, AvisosNoAparelho, ExcluirConta],
   template: `
     <h1>Perfil</h1>
     @if (ativo(); as s) {
@@ -58,8 +60,9 @@ import { Acao, ErroCampo, validarNome, validarTelefone } from '../../shared/form
         <p class="sucesso" role="status">Dados salvos.</p>
       }
       <button class="botao" type="submit" [disabled]="acao.ocupada()">Salvar</button>
-      <button class="botao botao-secundario" type="button" (click)="conta.sair()">Sair</button>
     </form>
+    <app-avisos-no-aparelho />
+    <app-excluir-conta />
     <p><a routerLink="/privacidade">Termos de uso e privacidade</a></p>
   `,
   styles: `
@@ -79,7 +82,7 @@ import { Acao, ErroCampo, validarNome, validarTelefone } from '../../shared/form
   `,
 })
 export class TelaPerfil {
-  protected readonly conta = inject(Conta);
+  private readonly conta = inject(Conta);
   private readonly sessao = inject(Sessao);
   protected readonly rotulo = ROTULO_PERFIL;
   protected readonly ativo = computed(() => {

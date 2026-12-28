@@ -86,6 +86,29 @@ nav {
   }
 }
 
+main:focus {
+  outline: none;
+}
+
+// Só aparece ao navegar pelo teclado.
+.pular {
+  position: fixed;
+  top: -100px;
+  left: 8px;
+  z-index: 4;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--raio);
+  background: var(--cor-texto);
+  color: var(--cor-superficie);
+  font: inherit;
+
+  &:focus {
+    top: 6px;
+  }
+}
+
 main {
   padding: 24px 16px calc(var(--altura-navegacao) + env(safe-area-inset-bottom) + 24px);
 }

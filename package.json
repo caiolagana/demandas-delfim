@@ -9,7 +9,7 @@
     "test": "ng test",
     "emulators": "firebase emulators:start --import=dados-emulador --export-on-exit=dados-emulador",
     "test:rules": "firebase emulators:exec --config firebase.teste.json --only firestore,storage \"node --test tests/rules/*.test.mjs\"",
-    "test:functions": "firebase emulators:exec --config firebase.teste.json --only firestore,functions \"node --test tests/functions/*.test.mjs\""
+    "test:functions": "firebase emulators:exec --config firebase.teste.json --only auth,firestore,storage,functions \"node --test tests/functions/*.test.mjs\""
   },
   "private": true,
   "packageManager": "npm@11.21.3",

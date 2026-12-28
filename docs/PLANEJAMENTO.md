@@ -178,7 +178,7 @@ contadores/{ano}                   # sequência do protocolo
 **Onde fica cada regra**
 - **Security Rules**: permissões, transições e campos alteráveis. É a barreira real.
 - **Angular**: um único arquivo, `fluxo.ts`, descreve as transições e decide quais botões e colunas mostrar.
-- **Cloud Functions**: só o que o cliente não pode fazer com confiança, isto é, protocolo, histórico e notificações.
+- **Cloud Functions**: só o que o cliente não pode fazer com confiança, isto é, protocolo, histórico, notificações e exclusão de conta.
 
 O perfil fica em `usuarios/{uid}` e as regras o consultam com `get()`. Custa uma leitura extra por operação, mas a promoção ou desativação vale na hora, sem esperar a renovação do token.
 
@@ -189,7 +189,7 @@ src/app/
   features/      auth, board, demandas, dashboard, perfil, admin
   layout/        cabeçalho, navegação inferior (celular) e lateral (desktop)
 src/styles/      _paleta.scss, _tema.scss, _base.scss
-functions/       protocolo, histórico, notificações
+functions/       protocolo, histórico, notificações, exclusão de conta
 firestore.rules  storage.rules  firestore.indexes.json
 tests/rules/
 ```
@@ -240,13 +240,13 @@ O pedido cita o SVG como referência de **cores**; o desenho da onça não entra
 - Ao sair, o cache local é apagado, pois o aparelho pode ser compartilhado.
 - Fotos são comprimidas no aparelho (cerca de 1600 px), o que também **remove o GPS** embutido. A localização da demanda é só a que a pessoa confirma no mapa. O Storage aceita só imagem, até 2 MB.
 - Como todos veem as demandas já em "Em preparação", nome, texto, fotos e localização aparecem **antes de qualquer triagem**. O formulário e os termos avisam que isso é visível aos demais usuários e pedem para não incluir rostos, placas ou dados pessoais.
-- LGPD: aceite dos termos, coleta mínima e exclusão de conta. Na exclusão, os rascunhos são apagados e as demandas registradas são mantidas com o autor anonimizado. O texto jurídico deve ser validado pela prefeitura.
+- LGPD: aceite dos termos, coleta mínima e exclusão de conta. Na exclusão, feita pela própria pessoa no Perfil após confirmar a senha, os dados pessoais e os rascunhos são apagados, e as demandas e o histórico que ela criou como cidadã passam a mostrar "Conta excluída". Atos de vereador, executivo e admin mantêm o nome, por serem registro da administração **[proposta]**. O único admin ativo não pode se excluir. O texto jurídico deve ser validado pela prefeitura.
 
 ## 8. Uso offline e notificações
 
 - Offline na v1: o app abre e mostra as demandas já carregadas. Um rascunho sem fotos pode ser salvo sem sinal e sincroniza depois. Enviar fotos e registrar exigem conexão, porque o upload não tem fila offline nativa. Uma fila de envio fica para depois da v1, se o sinal na zona rural se mostrar um problema.
-- Notificações: o autor a cada mudança de status da sua demanda (com o motivo, se cancelada ou arquivada), o vereador associado quando a demanda é registrada e em cada mudança seguinte, o executivo quando chega uma "Enviada".
-- No iPhone, push só funciona com o PWA instalado na tela inicial (iOS 16.4+), então o app terá essa instrução.
+- Notificações: o autor a cada mudança de status da sua demanda (com o motivo, se cancelada ou arquivada), o vereador associado quando a demanda é registrada e em cada mudança seguinte, o executivo quando chega uma "Enviada". Quem fez a mudança não é avisado dela. Cada pessoa ativa por aparelho, no Perfil.
+- No iPhone, push só funciona com o PWA instalado na tela inicial (iOS 16.4+), e o Perfil mostra essa instrução.
 
 ## 9. Etapas
 
@@ -258,7 +258,7 @@ O pedido cita o SVG como referência de **cores**; o desenho da onça não entra
 | 3 (concluída) | Fluxo, reclassificação de tipo pelo executivo, regras de transição com testes, board, protocolo, histórico | uma demanda vai de "Rascunho" a "Entregue", e outras a "Cancelada" e "Arquivada" com motivo |
 | 4 (concluída) | Telas de admin: usuários, tipos, bairros | prefeitura opera sem o desenvolvedor |
 | 5 (concluída) | Dashboard | indicadores conferem com os dados de teste |
-| 6 | Notificações, App Check, exclusão de conta, acessibilidade | pronto para o piloto |
+| 6 (concluída) | Notificações, App Check, exclusão de conta, acessibilidade | pronto para o piloto |
 
 As regras de acesso de cada coleção entram junto com ela, não no fim. Sugiro um piloto com um vereador e um executivo ao fim da etapa 4.
 

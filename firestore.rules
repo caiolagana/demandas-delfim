@@ -44,6 +44,14 @@ service cloud.firestore {
         || ehAdmin() && !dono() && alterou(['perfil', 'ativo'])
           && request.resource.data.perfil in ['cidadao', 'vereador', 'executivo', 'admin']
           && request.resource.data.ativo is bool;
+
+      // Aparelhos que recebem notificações. O id é o endereço de envio, que só o dono conhece.
+      match /dispositivos/{token} {
+        allow get, delete: if dono();
+        allow create, update: if dono() && eu().ativo
+          && request.resource.data.keys().hasOnly(['criadoEm'])
+          && request.resource.data.criadoEm == request.time;
+      }
     }
 
     // Listas de apoio. Itens são desativados, nunca apagados: demandas antigas os citam.

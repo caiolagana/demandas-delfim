@@ -8,6 +8,7 @@ import { routes } from './app.routes';
 import { Conta } from './core/conta';
 import { Demandas } from './core/demandas';
 import { Listas } from './core/listas';
+import { Notificacoes } from './core/notificacoes';
 import { EstadoSessao, Sessao } from './core/sessao';
 import { Perfil, ROTULO_PERFIL } from './core/usuario';
 
@@ -23,7 +24,8 @@ describe('acesso às rotas', () => {
       providers: [
         provideRouter(routes, withComponentInputBinding()),
         provideServiceWorker('', { enabled: false }),
-        { provide: Conta, useValue: {} },
+        { provide: Conta, useValue: { excluindo: () => false } },
+        { provide: Notificacoes, useValue: { renovar: () => {}, situacao: () => 'indisponivel' } },
         { provide: Demandas, useValue: { ler: async () => null, board: () => of([]) } },
         { provide: Listas, useValue: { tipos: () => [], bairros: () => [], vereadores: () => [] } },
         {

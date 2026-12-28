@@ -10,5 +10,8 @@ export const environment: Environment = {
     authDomain: 'demo-gestao-demandas.firebaseapp.com',
     storageBucket: 'demo-gestao-demandas.appspot.com',
     appId: 'demo',
+    messagingSenderId: '0',
   },
+  chaveAppCheck: '',
+  chaveNotificacoes: '',
 };

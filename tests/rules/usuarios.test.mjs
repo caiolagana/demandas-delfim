@@ -128,3 +128,18 @@ test('ninguém exclui cadastro', async () => {
   await assertFails(deleteDoc(doc(como('ana'), 'usuarios/ana')));
   await assertFails(deleteDoc(doc(como('chefe'), 'usuarios/ana')));
 });
+
+test('dispositivos: só o dono grava, lê e apaga', async () => {
+  const de = (uid, dono) => doc(como(uid), `usuarios/${dono}/dispositivos/abc:123_-`);
+  const dados = { criadoEm: serverTimestamp() };
+  await assertSucceeds(setDoc(de('ana', 'ana'), dados));
+  await assertSucceeds(setDoc(de('ana', 'ana'), dados));
+  await assertFails(setDoc(de('ana', 'ana'), { ...dados, extra: 1 }));
+  await assertFails(setDoc(de('ana', 'vera'), dados));
+  await assertFails(setDoc(de('inativo', 'inativo'), dados));
+  for (const uid of ['vera', 'chefe']) {
+    await assertFails(getDoc(de(uid, 'ana')));
+    await assertFails(deleteDoc(de(uid, 'ana')));
+  }
+  await assertSucceeds(deleteDoc(de('ana', 'ana')));
+});

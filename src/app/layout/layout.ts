@@ -1,8 +1,11 @@
-import { Component, computed, effect, inject, signal, viewChild } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter, map, pairwise } from 'rxjs';
 import { Atualizacao } from '../core/atualizacao';
 import { Conta } from '../core/conta';
 import { telaDeAcesso } from '../core/guards';
+import { Notificacoes } from '../core/notificacoes';
 import { Sessao } from '../core/sessao';
 import { Perfil, ROTULO_PERFIL } from '../core/usuario';
 
@@ -27,6 +30,7 @@ export class Layout {
   private readonly sessao = inject(Sessao);
 
   private readonly conta = inject(Conta);
+  private readonly conteudo = viewChild.required<ElementRef<HTMLElement>>('conteudo');
   private readonly tela = viewChild.required(RouterOutlet);
 
   protected readonly perfil = computed(() => {
@@ -87,10 +91,26 @@ export class Layout {
 
   constructor() {
     const router = inject(Router);
+    inject(Notificacoes).renovar();
+    // Ao trocar de tela, leva o foco ao conteúdo, para o leitor de tela não ficar no menu.
+    // Entre as abas de administração, o foco permanece na aba.
+    router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        map((e) => e.urlAfterRedirects),
+        pairwise(),
+        takeUntilDestroyed(),
+      )
+      .subscribe(([de, para]) => {
+        if (de !== para && ![de, para].every((u) => u.startsWith('/admin/'))) {
+          this.conteudo().nativeElement.focus({ preventScroll: true });
+        }
+      });
     // Guards só rodam ao navegar: aqui sai do app quem é desativado, ou encerra a
     // sessão em outra aba, durante o uso.
     effect(() => {
       const estado = this.sessao.estado();
+      if (this.conta.excluindo()) return;
       if (estado.tipo !== 'ativo' && estado.tipo !== 'carregando') {
         router.navigateByUrl(telaDeAcesso(estado));
       }

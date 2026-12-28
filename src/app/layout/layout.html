@@ -1,3 +1,5 @@
+<button class="pular" type="button" (click)="conteudo.focus()">Pular para o conteúdo</button>
+
 <header>
   <a routerLink="/">Demandas Delfim Moreira</a>
   @if (perfil(); as p) {
@@ -17,7 +19,7 @@
   }
 </nav>
 
-<main>
+<main #conteudo tabindex="-1">
   <router-outlet />
 </main>
 

@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { Conta } from '../../core/conta';
 import { Sessao } from '../../core/sessao';
 import { Acao, ErroCampo, validarNome, validarTelefone } from '../../shared/formulario';
+import { MascaraTelefone } from '../../shared/telefone';
 
 /**
  * Cadastro de cidadão. Em /completar-cadastro a conta já existe (Google ou cadastro
@@ -11,7 +12,7 @@ import { Acao, ErroCampo, validarNome, validarTelefone } from '../../shared/form
  */
 @Component({
   selector: 'app-cadastro',
-  imports: [ReactiveFormsModule, RouterLink, ErroCampo],
+  imports: [ReactiveFormsModule, RouterLink, ErroCampo, MascaraTelefone],
   template: `
     <h1>{{ conta ? 'Complete seu cadastro' : 'Criar conta' }}</h1>
     @if (conta) {
@@ -28,7 +29,7 @@ import { Acao, ErroCampo, validarNome, validarTelefone } from '../../shared/form
       <div>
         <label class="campo">
           Telefone com DDD
-          <input type="tel" formControlName="telefone" autocomplete="tel-national" />
+          <input type="tel" appTelefone formControlName="telefone" autocomplete="tel-national" />
         </label>
         <app-erro-campo [controle]="form.controls.telefone" />
       </div>

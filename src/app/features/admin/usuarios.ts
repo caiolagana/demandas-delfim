@@ -6,6 +6,7 @@ import { Perfil, ROTULO_PERFIL } from '../../core/usuario';
 import { UsuarioComId, Usuarios } from '../../core/usuarios';
 import { Confirmar } from '../../shared/confirmar';
 import { Acao } from '../../shared/formulario';
+import { formatarTelefone } from '../../shared/telefone';
 
 interface Mudanca {
   usuario: UsuarioComId;
@@ -43,7 +44,7 @@ interface Mudanca {
           <li [class.inativo]="!u.ativo">
             <div class="dados">
               <strong>{{ u.nome }}{{ u.ativo ? '' : ' (desativado)' }}</strong>
-              <span class="secundario">{{ u.email }} · {{ u.telefone }}</span>
+              <span class="secundario">{{ u.email }} · {{ telefone(u.telefone) }}</span>
             </div>
             @if (u.id === eu) {
               <span class="secundario">{{ rotulo[u.perfil] }} (você)</span>
@@ -152,6 +153,7 @@ export class AdminUsuarios {
   })();
 
   protected readonly rotulo = ROTULO_PERFIL;
+  protected readonly telefone = formatarTelefone;
   protected readonly perfis = Object.keys(ROTULO_PERFIL) as Perfil[];
   protected readonly comoPerfil = (valor: string) => valor as Perfil;
 
@@ -163,7 +165,9 @@ export class AdminUsuarios {
     return (this.todos() ?? []).filter(
       (u) =>
         (!this.perfil() || u.perfil === this.perfil()) &&
-        simplificar(`${u.nome} ${u.email} ${u.telefone}`).includes(texto),
+        simplificar(`${u.nome} ${u.email} ${u.telefone} ${formatarTelefone(u.telefone)}`).includes(
+          texto,
+        ),
     );
   });
 

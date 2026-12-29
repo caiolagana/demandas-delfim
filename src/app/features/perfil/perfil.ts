@@ -5,12 +5,20 @@ import { Conta } from '../../core/conta';
 import { Sessao } from '../../core/sessao';
 import { ROTULO_PERFIL } from '../../core/usuario';
 import { Acao, ErroCampo, validarNome, validarTelefone } from '../../shared/formulario';
+import { MascaraTelefone, formatarTelefone } from '../../shared/telefone';
 import { AvisosNoAparelho } from './avisos-no-aparelho';
 import { ExcluirConta } from './excluir-conta';
 
 @Component({
   selector: 'app-perfil',
-  imports: [ReactiveFormsModule, RouterLink, ErroCampo, AvisosNoAparelho, ExcluirConta],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ErroCampo,
+    MascaraTelefone,
+    AvisosNoAparelho,
+    ExcluirConta,
+  ],
   template: `
     <h1>Perfil</h1>
     @if (ativo(); as s) {
@@ -49,7 +57,7 @@ import { ExcluirConta } from './excluir-conta';
       <div>
         <label class="campo">
           Telefone com DDD
-          <input type="tel" formControlName="telefone" autocomplete="tel-national" />
+          <input type="tel" appTelefone formControlName="telefone" autocomplete="tel-national" />
         </label>
         <app-erro-campo [controle]="form.controls.telefone" />
       </div>
@@ -97,7 +105,10 @@ export class TelaPerfil {
 
   protected readonly form = inject(NonNullableFormBuilder).group({
     nome: [this.sessao.usuarioAtual()?.nome ?? '', validarNome],
-    telefone: [this.sessao.usuarioAtual()?.telefone ?? '', [Validators.required, validarTelefone]],
+    telefone: [
+      formatarTelefone(this.sessao.usuarioAtual()?.telefone ?? ''),
+      [Validators.required, validarTelefone],
+    ],
   });
 
   protected async salvar(): Promise<void> {
